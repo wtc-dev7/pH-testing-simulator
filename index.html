@@ -1,0 +1,3061 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>酸鹼化學與天然指示劑模擬實驗室</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0b1120;
+            touch-action: none;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .lab-grid-bg {
+            background-color: #0f172a;
+            background-image: 
+                linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+                linear-gradient(rgba(56, 189, 248, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.025) 1px, transparent 1px);
+            background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+            box-shadow: inset 0 0 90px rgba(2, 6, 23, 0.85);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .btn-press {
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col text-slate-100">
+
+    <!-- 頂部控制列 -->
+    <header class="bg-slate-900/95 border-b border-slate-700/80 px-3 py-2 flex items-center justify-between gap-2 z-30 shadow-lg shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="tab-basic" onclick="switchCabinetTab('basic')" class="btn-press px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 text-white shadow">
+                課內實驗櫃
+            </button>
+            <button id="tab-extra" onclick="switchCabinetTab('extra')" class="btn-press px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                課外與化學櫃
+            </button>
+            <button onclick="toggleFormulaModal(true)" class="btn-press px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-violet-700 hover:bg-violet-600 text-white border border-violet-500/70 shadow flex items-center gap-1">
+                <span>理化公式</span>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- 新增燒杯 -->
+            <button onclick="spawnNewBeaker(200)" class="btn-press px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600 text-xs sm:text-sm font-bold flex items-center gap-1">
+                <span>+ 新燒杯</span>
+            </button>
+
+            <!-- 拿空燒杯 -->
+            <button onclick="spawnNewBeaker(0)" class="btn-press px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 text-xs sm:text-sm font-bold flex items-center gap-1">
+                <span>+ 空燒杯</span>
+            </button>
+
+            <!-- 新增攪拌棒 -->
+            <button onclick="spawnNewStirRod()" class="btn-press px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-600 text-xs sm:text-sm font-bold flex items-center gap-1">
+                <span>+ 新攪拌棒</span>
+            </button>
+
+            <!-- 右上角整合設定下拉選單 -->
+            <div class="relative" id="settings-dropdown-wrapper">
+                <button id="settings-menu-btn" onclick="toggleSettingsMenu(event)" class="btn-press px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow">
+                    <span>設定</span>
+                    <span class="text-sky-400">⚙</span>
+                </button>
+
+                <div id="settings-dropdown" class="hidden absolute right-0 mt-2 w-64 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl shadow-2xl p-3 z-50 space-y-2.5 text-xs">
+                    <div class="font-bold text-slate-400 px-1">顯示與資料開關</div>
+
+                    <button id="toggle-ph-btn" onclick="togglePhDisplay()" class="btn-press w-full px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow flex items-center justify-between">
+                        <span>pH 數據顯示</span>
+                        <span id="toggle-ph-state">開</span>
+                    </button>
+
+                    <button id="toggle-eq-btn" onclick="toggleEquationDisplay()" class="btn-press w-full px-3 py-2 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-bold shadow flex items-center justify-between">
+                        <span>化學反應方程式</span>
+                        <span id="toggle-eq-state">開</span>
+                    </button>
+
+                    <button id="toggle-comp-btn" onclick="toggleCompositionDisplay()" class="btn-press w-full px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white font-bold shadow flex items-center justify-between">
+                        <span>燒杯成分名稱</span>
+                        <span id="toggle-comp-state">開</span>
+                    </button>
+
+                    <button id="toggle-sound-btn" onclick="toggleSoundEffects()" class="btn-press w-full px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold shadow flex items-center justify-between">
+                        <span>操作音效回饋</span>
+                        <span id="toggle-sound-state">開</span>
+                    </button>
+
+                    <div class="border-t border-slate-700/80 pt-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between px-1">
+                            <span class="font-bold text-slate-400">介面字體縮放</span>
+                            <span id="font-scale-label" class="mono font-bold text-sky-300">100%</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="changeUiFontScale(-0.1)" class="btn-press py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-slate-200">
+                                A- 縮小
+                            </button>
+                            <button onclick="resetUiFontScale()" class="btn-press py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-slate-300">
+                                100%
+                            </button>
+                            <button onclick="changeUiFontScale(0.1)" class="btn-press py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-slate-200">
+                                A+ 放大
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-700/80 pt-2.5 grid grid-cols-2 gap-1.5">
+                        <button id="zoom-reset-btn" onclick="resetViewport()" class="btn-press py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold mono">
+                            視角 100%
+                        </button>
+                        <button onclick="resetLaboratory(); toggleSettingsMenu(false);" class="btn-press py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold shadow">
+                            重置實驗室
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主工作區 -->
+    <div class="flex-1 flex flex-col md:flex-row relative overflow-hidden">
+
+        <!-- 可折疊藥品與器材櫃抽屜 (平板底部 / 桌面左側) -->
+        <aside id="cabinet-aside" class="bg-slate-900/95 border-t md:border-t-0 md:border-r border-slate-700/80 z-20 order-2 md:order-1 flex flex-col shrink-0 transition-all duration-200 md:w-64">
+            <!-- 抽屜標題與折疊按鈕 -->
+            <button onclick="toggleCabinetDrawer()" class="w-full px-3.5 py-2 bg-slate-800/90 hover:bg-slate-800 border-b border-slate-700/80 flex items-center justify-between text-xs font-bold text-slate-200">
+                <span class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                    <span id="cabinet-title">藥品與器材櫃 (課內實驗)</span>
+                </span>
+                <span id="cabinet-toggle-label" class="text-sky-400">收合 ▼</span>
+            </button>
+
+            <!-- 藥品按鈕網格 -->
+            <div id="cabinet-content" class="p-2.5 overflow-x-auto md:overflow-y-auto no-scrollbar max-h-44 md:max-h-full">
+                <div id="cabinet-items-grid" class="flex md:grid md:grid-cols-2 gap-2">
+                    <!-- 由 JavaScript 動態渲染 -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- 中央實驗室畫布 -->
+        <main id="canvas-container" class="flex-1 relative lab-grid-bg order-1 md:order-2 overflow-hidden">
+            <canvas id="lab-canvas" class="block w-full h-full"></canvas>
+
+            <!-- 浮動化學反應方程式提示 -->
+            <div id="reaction-banner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 bg-slate-900/92 border border-amber-400/80 text-amber-200 px-4 py-2 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold opacity-0 transition-opacity duration-300 z-20 text-center max-w-[92%]">
+            </div>
+
+            <!-- 畫面中央極淡虛擬實驗聲明浮水印 -->
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center z-10 select-none">
+                <div class="text-slate-300/[0.06] font-black text-xl sm:text-3xl tracking-widest text-center px-6 leading-relaxed">
+                    虛擬化學實驗模擬系統<br>
+                    <span class="text-sm sm:text-lg font-bold tracking-wider">模擬演算結果僅供教學參考，可能與實際實驗現象有所差異</span>
+                </div>
+            </div>
+
+            <!-- 右下角可收合化學資訊卡片 -->
+            <div id="info-card" class="absolute bottom-3 right-3 bg-slate-900/92 backdrop-blur-md border border-slate-700/90 rounded-2xl shadow-2xl z-20 w-72 sm:w-80 transition-all">
+                <button onclick="toggleInfoPanel()" class="w-full px-3.5 py-2.5 flex items-center justify-between border-b border-slate-700/70 text-left">
+                    <div class="flex items-center gap-2">
+                        <span id="info-beaker-name" class="font-bold text-sky-400 text-sm">1號燒杯</span>
+                        <span id="info-ph-pill" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-950 border border-emerald-500/70 text-emerald-300">
+                            中性 pH 7.0
+                        </span>
+                    </div>
+                    <span id="info-toggle-text" class="text-xs font-bold text-slate-400">收合 ▼</span>
+                </button>
+
+                <div id="info-card-body" class="p-3.5 text-xs space-y-2">
+                    <div class="text-slate-200 leading-relaxed" id="info-composition">
+                        水量：200 mL · 純水
+                    </div>
+                    <div class="border-t border-slate-700/70 pt-2 space-y-1 mono text-[11px]" id="info-ions-box">
+                        <div class="flex justify-between">
+                            <span class="text-rose-300">氫離子 [H⁺]：</span>
+                            <span id="info-h-conc" class="text-rose-200 font-bold">1.0×10^-7 M</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-sky-300">氫氧根 [OH⁻]：</span>
+                            <span id="info-oh-conc" class="text-sky-200 font-bold">1.0×10^-7 M</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between text-[11px] pt-1 border-t border-slate-700/50">
+                        <span class="text-amber-300">溫度與狀態：</span>
+                        <span id="info-temp-state" class="text-amber-200 font-bold">25.0°C · 澄清</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 理化公式與常數說明彈窗 -->
+            <div id="formula-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
+                <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+                    <div class="px-5 py-3.5 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between shrink-0">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span>
+                            <h2 class="font-black text-base sm:text-lg text-white">模擬系統理化公式與常數一覽表</h2>
+                        </div>
+                        <button onclick="toggleFormulaModal(false)" class="btn-press px-3 py-1 rounded-xl bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white text-xs sm:text-sm font-bold">
+                            關閉 ✕
+                        </button>
+                    </div>
+
+                    <div class="p-4 sm:p-5 overflow-y-auto space-y-5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        <!-- 國小自然階段 -->
+                        <section class="bg-slate-800/60 border border-emerald-500/30 rounded-2xl p-4 space-y-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-950 text-emerald-300 border border-emerald-500/60">國小自然</span>
+                                <h3 class="font-bold text-emerald-300 text-sm sm:text-base">水溶液的酸鹼性、溶解與熱漲冷縮／蒸發</h3>
+                            </div>
+                            <ul class="space-y-2 text-slate-300 list-disc pl-5">
+                                <li>
+                                    <strong class="text-white">天然酸鹼指示劑變色光譜</strong>：紫色高麗菜汁、蝶豆花汁、葡萄皮與紅鳳菜葉內含花青素，隨氫離子濃度呈現連續漸變（強酸深紅 → 弱酸粉紫 → 中性藍紫 → 弱鹼藍綠 → 強鹼黃綠）。
+                                </li>
+                                <li>
+                                    <strong class="text-white">石蕊試紙檢驗原則</strong>：紅色石蕊試紙遇鹼性（pH &gt; 7.4）變藍色；藍色石蕊試紙遇酸性（pH &lt; 6.6）變紅色。
+                                </li>
+                                <li>
+                                    <strong class="text-white">飽和溶解度與溫度影響</strong>：定溫定水量下溶質有最大溶解上限（如 25°C 時食鹽約 36.0 g/100 mL、小蘇打約 9.6 g/100 mL）；加熱升溫可提高大多數固體溶解量，沸騰（100°C）蒸發水分或冷卻降溫則會重新析出結晶。
+                                </li>
+                                <li>
+                                    <strong class="text-white">酸鹼中和放熱與二氧化碳生成</strong>：<span class="mono text-amber-200">NaHCO<sub>3</sub> + H<sup>+</sup> → Na<sup>+</sup> + H<sub>2</sub>O + CO<sub>2</sub>↑</span>（酸鹼中和為放熱反應，溶液溫度會隨反應莫耳數上升）。
+                                </li>
+                            </ul>
+                        </section>
+
+                        <!-- 國中理化階段 -->
+                        <section class="bg-slate-800/60 border border-sky-500/30 rounded-2xl p-4 space-y-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-sky-950 text-sky-300 border border-sky-500/60">國中理化</span>
+                                <h3 class="font-bold text-sky-300 text-sm sm:text-base">莫耳濃度、pH 值定義、熱量與分步結晶</h3>
+                            </div>
+                            <ul class="space-y-2 text-slate-300 list-disc pl-5">
+                                <li>
+                                    <strong class="text-white">莫耳數與體積莫耳濃度</strong>：<span class="mono text-sky-200">n = m ÷ M</span>（分子量：檸檬酸 192.12、小蘇打 84.01、食鹽 58.44、蔗糖 342.30 g/mol），<span class="mono text-sky-200">C<sub>M</sub> = n ÷ V(L)</span>。
+                                </li>
+                                <li>
+                                    <strong class="text-white">pH 值與水離子積常數</strong>：<span class="mono text-sky-200">pH = −log<sub>10</sub>[H<sup>+</sup>]</span>，25°C 時 <span class="mono text-sky-200">K<sub>w</sub> = [H<sup>+</sup>][OH<sup>−</sup>] = 1.0 × 10<sup>−14</sup> M<sup>2</sup></span>。
+                                </li>
+                                <li>
+                                    <strong class="text-white">酸鹼中和熱與比熱升溫公式</strong>：<span class="mono text-sky-200">ΔH = m · s · ΔT</span>，強酸強鹼莫耳中和熱 <span class="mono text-sky-200">ΔH<sub>neut</sub> ≈ −57.3 kJ/mol</span>（水量越多，相同中和熱下溫升 ΔT 越小）。
+                                </li>
+                                <li>
+                                    <strong class="text-white">澄清石灰水檢驗反應</strong>：<span class="mono text-amber-200">Ca<sup>2+</sup> + HCO<sub>3</sub><sup>−</sup> + OH<sup>−</sup> → CaCO<sub>3</sub>↓ + H<sub>2</sub>O</span>（產生白色碳酸鈣沉澱）。
+                                </li>
+                            </ul>
+                        </section>
+
+                        <!-- 高中化學階段 -->
+                        <section class="bg-slate-800/60 border border-amber-500/30 rounded-2xl p-4 space-y-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-950 text-amber-300 border border-amber-500/60">高中化學</span>
+                                <h3 class="font-bold text-amber-300 text-sm sm:text-base">弱酸鹼解離平衡、溶度積同離子效應與動力學</h3>
+                            </div>
+                            <ul class="space-y-2 text-slate-300 list-disc pl-5">
+                                <li>
+                                    <strong class="text-white">弱酸與弱鹼解離平衡常數（K<sub>a</sub> / K<sub>b</sub>）</strong>：<span class="mono text-amber-200">[H<sup>+</sup>]<sup>2</sup> + K<sub>a</sub>[H<sup>+</sup>] − K<sub>a</sub>C = 0</span>（檸檬酸 K<sub>a1</sub> = 7.4 × 10<sup>−4</sup>、乙酸 K<sub>a</sub> = 1.8 × 10<sup>−5</sup>、碳酸氫根 K<sub>b</sub> = 2.2 × 10<sup>−8</sup>、氨水 K<sub>b</sub> = 1.8 × 10<sup>−5</sup>）。
+                                </li>
+                                <li>
+                                    <strong class="text-white">多質子酸當量滴定計量</strong>：1 mol 檸檬酸（C<sub>6</sub>H<sub>8</sub>O<sub>7</sub>）含 3 mol 可解離質子，需 3 mol NaHCO<sub>3</sub> 達當量點（質量比 1 : 1.312）。
+                                </li>
+                                <li>
+                                    <strong class="text-white">Noyes-Whitney 擴散溶解動力學</strong>：<span class="mono text-amber-200">dm/dt = k(T) · A · (1 − C / C<sub>sat</sub>(T))</span>（距離飽和越遠、溫度越高溶解越快；再結晶顆粒因比表面積 A 較小而溶解較慢）。
+                                </li>
+                                <li>
+                                    <strong class="text-white">自由水競爭（鹽析效應）與同離子效應</strong>：高水合離子（如 Na<sup>+</sup>、Cl<sup>−</sup>）搶奪自由水分子，且 NaCl 與 NaHCO<sub>3</sub> 共存時因共同 Na<sup>+</sup> 離子壓抑溶解度上限；氫氧化鈣 Ca(OH)<sub>2</sub> 則遵循放熱溶解逆溶解度曲線（升溫溶解度下降）。
+                                </li>
+                                <li>
+                                    <strong class="text-white">牛頓冷卻定律與水離子積溫度相依</strong>：<span class="mono text-amber-200">dT/dt = −k(T − T<sub>env</sub>)</span>；<span class="mono text-amber-200">pK<sub>w</sub>(T) ≈ 14.0 − 0.032(T − 25)</span>。
+                                </li>
+                            </ul>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 酸鹼化學與天然指示劑模擬實驗室 - 完整物理化學引擎
+         * 包含：
+         * 1. 真實弱酸/弱鹼解離平衡 (Ka/Kb) 與三質子酸當量中和放熱 (ΔH = m·s·ΔT)
+         * 2. 多溶質自由水競爭 (鹽析排擠效應) 與升降溫分步結晶
+         * 3. 酒精燈與陶瓷纖維網緩慢加熱、沸騰蒸發水分與揮發性/殘留物質分離
+         * 4. 碳酸飲料 CO2 緩慢持久釋放冒泡效果
+         * 5. 全實驗室操作過程多層次合成音效回饋
+         * ============================================================================
+         */
+
+        const canvas = document.getElementById('lab-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+
+        // 視角縮放與平移狀態
+        let viewScale = 1.0;
+        let viewOffset = { x: 0, y: 0 };
+        const MIN_SCALE = 0.55;
+        const MAX_SCALE = 2.2;
+        let activePointers = new Map();
+        let initialPinchDist = 0;
+        let initialPinchScale = 1.0;
+        let initialPinchCenter = { x: 0, y: 0 };
+        let initialViewOffset = { x: 0, y: 0 };
+        let isPanning = false;
+        let panStart = { x: 0, y: 0 };
+
+        // 介面狀態
+        let currentTab = 'basic';
+        let showPhData = true;
+        let showReactionEquations = true;
+        let showBeakerComposition = true;
+        let soundEnabled = true;
+        let uiFontScale = 1.0;
+        let isCabinetCollapsed = false;
+        let isInfoCollapsed = false;
+        let selectedBeakerId = null;
+
+        // 實驗室物件集合
+        let beakers = [];
+        let stirRods = [];
+        let litmusStrips = [];
+        let bubbles = [];
+        let steamParticles = [];
+        let dropParticles = [];
+        let reactionBannerTimer = null;
+
+        // 互動拖曳狀態
+        let draggingBeaker = null;
+        let draggingStirRod = null;
+        let draggingLitmus = null;
+        let tiltingBeaker = null;
+        let tiltStartY = 0;
+        let dragOffset = { x: 0, y: 0 };
+        let pourTargetInfo = null; // { source, target, corner: 'left'|'right', progress: 0..1, duration: 0 }
+        let longPressTimer = null;
+        let longPressStartPos = { x: 0, y: 0 };
+        let longPressTriggered = false;
+
+        // 固定水龍頭與酒精燈加熱區座標 (世界座標)
+        const faucet = { x: 110, y: 72, isOpen: false };
+        const burner = { x: 310, y: 158, isLit: false, flamePhase: 0 };
+
+        // ============================================================================
+        // Web Audio API 多層次實驗室音效合成器
+        // ============================================================================
+        let audioCtx = null;
+        let lastSoundTimestamps = {};
+
+        function playLabSound(type, minIntervalMs = 0) {
+            if (!soundEnabled) return;
+            try {
+                const nowMs = performance.now();
+                if (minIntervalMs > 0) {
+                    const last = lastSoundTimestamps[type] || 0;
+                    if (nowMs - last < minIntervalMs) return;
+                    lastSoundTimestamps[type] = nowMs;
+                }
+
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'clink') {
+                    // 玻璃清脆碰撞/攪拌聲
+                    osc.type = 'sine';
+                    const pitch = 1550 + Math.random() * 450;
+                    osc.frequency.setValueAtTime(pitch, now);
+                    osc.frequency.exponentialRampToValueAtTime(pitch * 1.35, now + 0.045);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+                    osc.start(now);
+                    osc.stop(now + 0.055);
+                } else if (type === 'drop') {
+                    // 液體水滴聲
+                    osc.type = 'sine';
+                    const baseFreq = 540 + Math.random() * 140;
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.52, now + 0.09);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+                    osc.start(now);
+                    osc.stop(now + 0.095);
+                } else if (type === 'powder') {
+                    // 粉末撒入沙沙聲 (短促高頻濾波噪音)
+                    const bufferSize = Math.floor(audioCtx.sampleRate * 0.08);
+                    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = noiseBuffer;
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(3200, now);
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    noise.start(now);
+                    noise.stop(now + 0.08);
+                } else if (type === 'fizz') {
+                    // 氣泡上升微弱波波聲
+                    osc.type = 'sine';
+                    const f = 920 + Math.random() * 780;
+                    osc.frequency.setValueAtTime(f, now);
+                    osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.035);
+                    gain.gain.setValueAtTime(0.028, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+                    osc.start(now);
+                    osc.stop(now + 0.038);
+                } else if (type === 'pour') {
+                    // 倒水流動柔和低頻氣泡聲
+                    osc.type = 'triangle';
+                    const f = 310 + Math.random() * 120;
+                    osc.frequency.setValueAtTime(f, now);
+                    osc.frequency.exponentialRampToValueAtTime(f * 1.25, now + 0.07);
+                    gain.gain.setValueAtTime(0.045, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+                    osc.start(now);
+                    osc.stop(now + 0.075);
+                } else if (type === 'ignite') {
+                    // 酒精燈點火聲
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(170, now);
+                    osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+                    gain.gain.setValueAtTime(0.13, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'extinguish') {
+                    // 酒精燈熄火聲
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(360, now);
+                    osc.frequency.exponentialRampToValueAtTime(110, now + 0.12);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                    osc.start(now);
+                    osc.stop(now + 0.13);
+                } else if (type === 'ui') {
+                    // 按鈕與介面切換輕響
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(760, now);
+                    osc.frequency.exponentialRampToValueAtTime(980, now + 0.035);
+                    gain.gain.setValueAtTime(0.055, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                    osc.start(now);
+                    osc.stop(now + 0.04);
+                } else if (type === 'pop') {
+                    // 新增器材或複製燒杯提示音
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(480, now);
+                    osc.frequency.exponentialRampToValueAtTime(840, now + 0.08);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+                    osc.start(now);
+                    osc.stop(now + 0.085);
+                } else if (type === 'remove') {
+                    // 移除器材音
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(240, now + 0.075);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'paper') {
+                    // 試紙浸濕微響
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(680, now);
+                    osc.frequency.exponentialRampToValueAtTime(860, now + 0.05);
+                    gain.gain.setValueAtTime(0.045, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+                    osc.start(now);
+                    osc.stop(now + 0.055);
+                }
+            } catch (e) {}
+        }
+
+        function showReactionBanner(text) {
+            if (!showReactionEquations) return;
+            const el = document.getElementById('reaction-banner');
+            el.textContent = text;
+            el.classList.remove('opacity-0');
+            clearTimeout(reactionBannerTimer);
+            reactionBannerTimer = setTimeout(() => {
+                el.classList.add('opacity-0');
+            }, 3400);
+        }
+
+        // ============================================================================
+        // 1. 藥品與天然指示劑資料庫 (含微量化學當量、25°C / 100°C 溶解度曲線、揮發性與殘留固體設定)
+        // ============================================================================
+        const CABINET_DATA = {
+            basic: [
+                { id: 'citric_acid', name: '檸檬酸粉末', tag: '課內弱酸 (0.5g/匙)', kind: 'powder', grams: 0.5, mw: 192.12, solubility25: 59.0, solubility100: 185.0, hydrationFactor: 0.48, weakAcidEqPerMole: 3.0, ka: 7.4e-4, color: '#fef9c3', desc: '每小匙 0.5g，可逐步加入觀察 pH 下降' },
+                { id: 'table_salt', name: '食鹽 (NaCl)', tag: '課內中性 (2.0g/匙)', kind: 'powder', grams: 2.0, mw: 58.44, solubility25: 36.0, solubility100: 39.2, hydrationFactor: 0.72, color: '#ffffff', desc: '每小匙 2.0g，離子水合力強會排擠其他溶質溶解度' },
+                { id: 'brown_sugar', name: '黃砂糖', tag: '課內中性 (4.0g/匙)', kind: 'powder', grams: 4.0, mw: 342.3, solubility25: 200.0, solubility100: 485.0, hydrationFactor: 0.42, color: '#d97706', tint: [180, 83, 9, 0.25], desc: '每小匙 4.0g，加熱溶解度暴增，冷卻後率先析出糖晶' },
+                { id: 'baking_soda', name: '小蘇打粉', tag: '課內弱鹼 (0.5g/匙)', kind: 'powder', grams: 0.5, mw: 84.01, solubility25: 9.6, solubility100: 23.6, hydrationFactor: 0.62, isCarbonate: true, kb: 2.2e-8, color: '#f8fafc', desc: '每小匙 0.5g，可逐步中和酸性溶液並觀察漸變' },
+
+                { id: 'cabbage_juice', name: '紫色高麗菜汁', tag: '天然指示劑 (1滴)', kind: 'indicator', indType: 'cabbage', color: '#7e22ce', desc: '隨 pH 值連續漸變：深紅 → 粉紫 → 藍紫 → 藍綠 → 黃綠' },
+                { id: 'butterfly_pea', name: '蝶豆花汁', tag: '天然指示劑 (1滴)', kind: 'indicator', indType: 'butterfly', color: '#2563eb', desc: '隨 pH 值連續漸變：紫紅 → 湛藍 → 藍綠' },
+                { id: 'red_litmus', name: '紅色石蕊試紙', tag: '酸鹼試紙', kind: 'litmus', paperColor: 'red', color: '#f43f5e', desc: '遇鹼性溶液會變為藍色，遇酸或中性維持紅色' },
+                { id: 'blue_litmus', name: '藍色石蕊試紙', tag: '酸鹼試紙', kind: 'litmus', paperColor: 'blue', color: '#3b82f6', desc: '遇酸性溶液會變為紅色，遇鹼或中性維持藍色' },
+
+                { id: 'grape_skin', name: '紫色葡萄皮', tag: '植物浸泡', kind: 'leaf', leafType: 'grape', color: '#581c87', desc: '果皮花青素在酸性變鮮紅、鹼性變暗綠' },
+                { id: 'cabbage_leaf', name: '紫色高麗菜葉', tag: '植物浸泡', kind: 'leaf', leafType: 'cabbage', color: '#6b21a8', desc: '葉片浸泡於酸鹼中逐步釋出變色色素' },
+                { id: 'hongfeng_leaf', name: '紅鳳菜葉', tag: '植物浸泡', kind: 'leaf', leafType: 'hongfeng', color: '#881337', desc: '紫紅色葉片遇酸呈鮮紅、遇鹼轉藍綠' }
+            ],
+            extra: [
+                { id: 'vinegar', name: '食用白醋', tag: '生活弱酸 (5mL/次)', kind: 'liquid', iconLabel: '醋', vol: 5, weakAcidConc: 0.75, ka: 1.8e-5, volatile: true, tint: [254, 249, 195, 0.12], desc: '每次加入 5mL 含乙酸 (CH₃COOH)，加熱煮沸時會隨水蒸氣揮發' },
+                { id: 'cola', name: '碳酸可樂', tag: '生活弱酸 (5mL/次)', kind: 'liquid', iconLabel: 'CO₂', vol: 5, weakAcidConc: 0.04, ka: 1.5e-5, volatile: false, residueName: '焦糖溶質', residueGramsPerMl: 0.105, residueColor: '#451a03', tint: [69, 26, 3, 0.72], hasGas: true, desc: '每次加入 5mL，溶有二氧化碳氣體會緩慢持久冒出氣泡，蒸乾後留下焦糖殘留物' },
+                { id: 'black_coffee', name: '美式黑咖啡', tag: '生活弱酸 (5mL/次)', kind: 'liquid', iconLabel: '液', vol: 5, weakAcidConc: 0.002, ka: 5.0e-8, volatile: false, residueName: '咖啡萃取物', residueGramsPerMl: 0.015, residueColor: '#291509', tint: [45, 22, 10, 0.82], desc: '每次加入 5mL，水分蒸乾後杯底會留下少量深褐色咖啡固形物' },
+                { id: 'soap_water', name: '肥皂水', tag: '生活弱鹼 (5mL/次)', kind: 'liquid', iconLabel: '鹼', vol: 5, weakBaseConc: 0.02, kb: 8.0e-8, volatile: false, residueName: '脂肪酸鈉皂基', residueGramsPerMl: 0.025, residueColor: '#f1f5f9', tint: [224, 242, 254, 0.35], desc: '每次加入 5mL，水分蒸發後會析出白色脂肪酸鈉固體殘留' },
+                { id: 'ammonia', name: '稀氨水清潔劑', tag: '生活弱鹼 (5mL/次)', kind: 'liquid', iconLabel: 'NH₃', vol: 5, weakBaseConc: 0.1, kb: 1.8e-5, volatile: true, tint: [241, 245, 249, 0.2], desc: '每次加入 5mL，氨氣 (NH₃) 極易揮發，加熱後會隨水分完全散逸' },
+
+                { id: 'hcl', name: '稀鹽酸 (HCl)', tag: '國高中強酸 (5mL/次)', kind: 'liquid', iconLabel: 'H⁺', vol: 5, strongHConc: 0.05, volatile: true, tint: [224, 242, 254, 0.18], desc: '每次加入 5mL (0.05M 稀鹽酸)，方便進行逐滴滴定與 pH 漸變觀察' },
+                { id: 'naoh', name: '氫氧化鈉 (NaOH)', tag: '國高中強鹼 (5mL/次)', kind: 'liquid', iconLabel: 'OH⁻', vol: 5, strongOHConc: 0.05, volatile: false, residueName: 'NaOH固體', residueGramsPerMl: 0.002, residueColor: '#f8fafc', tint: [224, 242, 254, 0.18], desc: '每次加入 5mL (0.05M 稀氫氧化鈉)，可精細觀察中和放熱與指示劑漸變' },
+                { id: 'limewater', name: '澄清石灰水', tag: '國高中試劑 (5mL/次)', kind: 'liquid', iconLabel: 'Ca²⁺', vol: 5, strongOHConc: 0.025, isCalcium: true, volatile: false, residueName: 'Ca(OH)₂/CaCO₃', residueGramsPerMl: 0.002, residueColor: '#f8fafc', tint: [224, 242, 254, 0.2], desc: '每次加入 5mL，加熱蒸發水分後會留下白色氫氧化鈣與碳酸鈣微晶' },
+                { id: 'phenolphthalein', name: '酚酞指示劑', tag: '化學指示劑 (1滴)', kind: 'indicator', indType: 'phenolphthalein', color: '#ec4899', desc: 'pH < 8.0 無色，pH 8.0 ~ 10.0 隨鹼度增強由淡粉漸變為鮮桃紅' }
+            ]
+        };
+
+        const POWDER_META_MAP = new Map();
+        CABINET_DATA.basic.forEach(item => {
+            if (item.kind === 'powder') POWDER_META_MAP.set(item.id, item);
+        });
+
+        // 註冊課外液體的非揮發性固體殘留物對照表，使蒸乾後可析出並加水再溶
+        const LIQUID_RESIDUE_META_MAP = new Map();
+        CABINET_DATA.extra.forEach(item => {
+            if (item.kind === 'liquid' && !item.volatile && item.residueName) {
+                const resId = 'res_' + item.id;
+                const resMeta = {
+                    id: resId,
+                    name: item.residueName,
+                    mw: item.id === 'naoh' ? 40.0 : (item.id === 'limewater' ? 74.09 : 180.0),
+                    solubility25: item.id === 'limewater' ? 0.17 : (item.id === 'naoh' ? 111.0 : 85.0),
+                    solubility100: item.id === 'limewater' ? 0.08 : (item.id === 'naoh' ? 347.0 : 250.0),
+                    hydrationFactor: 0.45,
+                    dissolveRateFactor: item.id === 'limewater' ? 0.45 : 1.0,
+                    color: item.residueColor || '#f8fafc',
+                    strongOHEqPerMole: item.id === 'naoh' ? 1.0 : (item.id === 'limewater' ? 2.0 : 0),
+                    weakAcidEqPerMole: item.id === 'black_coffee' ? 0.05 : 0,
+                    ka: item.ka || 5e-8,
+                    weakBaseEqPerMole: item.id === 'soap_water' ? 0.15 : 0,
+                    kb: item.kb || 8e-8,
+                    isCalcium: item.isCalcium || false,
+                    tint: item.tint
+                };
+                POWDER_META_MAP.set(resId, resMeta);
+                LIQUID_RESIDUE_META_MAP.set(item.id, resMeta);
+            }
+        });
+
+        // 設定各物質專屬的自然溶解動力學常數 (細晶快、大分子與微溶物慢)
+        if (POWDER_META_MAP.has('citric_acid')) POWDER_META_MAP.get('citric_acid').dissolveRateFactor = 1.25;
+        if (POWDER_META_MAP.has('table_salt')) POWDER_META_MAP.get('table_salt').dissolveRateFactor = 1.1;
+        if (POWDER_META_MAP.has('brown_sugar')) POWDER_META_MAP.get('brown_sugar').dissolveRateFactor = 0.85;
+        if (POWDER_META_MAP.has('baking_soda')) POWDER_META_MAP.get('baking_soda').dissolveRateFactor = 0.72;
+
+        // ============================================================================
+        // 2. 燒杯、玻璃攪拌棒與石蕊試紙類別定義
+        // ============================================================================
+        let nextBeakerNum = 1;
+
+        class Beaker {
+            constructor(x, y, initialVol = 200) {
+                this.id = 'beaker_' + (nextBeakerNum);
+                this.label = `${nextBeakerNum++}號燒杯`;
+                this.x = x;
+                this.y = y;
+                this.width = 128;
+                this.height = 166;
+                this.maxVolume = 500;
+                this.volume = initialVol;
+                this.temperature = 25.0;
+                this.tiltAngle = 0; // 0 ~ -0.95 rad (向左傾斜倒出)
+                this.isHeating = false;
+
+                // 化學物質庫存 (莫耳數與質量)
+                this.strongHMoles = 0;
+                this.strongOHMoles = 0;
+                this.weakAcidMoles = 0;
+                this.weakAcidKa = 7.4e-4;
+                this.weakBaseMoles = 0;
+                this.weakBaseKb = 1.8e-5;
+                this.carbonateMoles = 0;
+                this.calciumMoles = 0;
+                this.dissolvedCO2Moles = 0; // 碳酸飲料溶解的 CO2 氣體庫存 (緩慢持久釋放)
+
+                // 溶質記錄與杯底未溶解/析出結晶層
+                this.solutes = new Map(); // name -> grams or mL
+                this.dissolvedPowderGrams = new Map(); // powderId -> 已溶解克數
+                this.undissolved = []; // [{ id, name, grams, color, ... isCrystal }]
+                this.leaves = []; // [{ type, name, color, soakTime }]
+
+                // 指示劑與外觀屬性
+                this.indicatorType = null;
+                this.indicatorStrength = 0; // 單位體積相對色素濃度 (0 ~ 1.5)
+                this.baseTint = [186, 230, 253, 0.24];
+                this.turbidity = 0;
+                this.ph = 7.0;
+                this.hConc = 1e-7;
+                this.ohConc = 1e-7;
+                this.wavePhase = Math.random() * Math.PI * 2;
+                this.stirAgitation = 0;
+
+                // 即時化學反應方程式狀態
+                this.activeEquation = '';
+                this.equationTimer = 0;
+            }
+
+            setActiveEquation(eqText, durationSec = 4.5) {
+                this.activeEquation = eqText;
+                this.equationTimer = durationSec;
+            }
+
+            // 酸鹼中和放熱熱力學計算 (ΔT = n · ΔH_neut / (m · s))
+            applyNeutralizationHeat(reactedMoles, enthalpyKJPerMol = 57.3) {
+                if (reactedMoles <= 0 || this.volume <= 0.1) return;
+                // 模擬教學放大倍數，讓學生能清楚觀察到數度至十幾度的放熱溫升
+                const effectiveHeatJ = reactedMoles * enthalpyKJPerMol * 1000 * 6.5;
+                const massGrams = Math.max(10, this.volume);
+                const deltaT = effectiveHeatJ / (massGrams * 4.184);
+                this.temperature = Math.min(100.0, this.temperature + deltaT);
+            }
+
+            // 計算特定物質在目前溫度、自由水比例與同離子效應下的真實最大溶解上限 (g)
+            getEffectiveMaxGramsFor(powderId) {
+                const meta = POWDER_META_MAP.get(powderId);
+                if (!meta || this.volume <= 0.1) return 0;
+
+                const tRatio = Math.max(0, Math.min(1.5, (this.temperature - 25.0) / 75.0));
+                const curveFactor = meta.solubility100 < meta.solubility25 ? tRatio : Math.pow(tRatio, 1.15);
+                const pureSolPer100 = meta.solubility25 + (meta.solubility100 - meta.solubility25) * curveFactor;
+                const pureMaxGrams = (this.volume / 100.0) * pureSolPer100;
+
+                // 計算多溶質交錯現象：1. 自由水競爭 (鹽析排擠效應)  2. 共同離子效應 (Na+ / Ca2+)
+                let occupiedFraction = 0;
+                let commonIonPenalty = 1.0;
+
+                this.dissolvedPowderGrams.forEach((g, otherId) => {
+                    if (otherId !== powderId && g > 0.01) {
+                        const otherMeta = POWDER_META_MAP.get(otherId);
+                        if (otherMeta) {
+                            const otherPureSol = otherMeta.solubility25 + (otherMeta.solubility100 - otherMeta.solubility25) * tRatio;
+                            const otherPureMax = Math.max(0.1, (this.volume / 100.0) * otherPureSol);
+                            const satRatio = Math.min(1.0, g / otherPureMax);
+                            occupiedFraction += satRatio * (otherMeta.hydrationFactor || 0.45) * 0.48;
+
+                            // 同離子效應：食鹽 (NaCl) 與小蘇打 (NaHCO3) 共有 Na+ 離子，互相壓抑溶解度
+                            if ((powderId === 'baking_soda' && otherId === 'table_salt') ||
+                                (powderId === 'table_salt' && otherId === 'baking_soda')) {
+                                commonIonPenalty *= Math.max(0.62, 1.0 - satRatio * 0.35);
+                            }
+                        }
+                    }
+                });
+
+                const freeWaterFactor = Math.max(0.35, 1.0 - Math.min(0.65, occupiedFraction));
+                return pureMaxGrams * freeWaterFactor * commonIonPenalty;
+            }
+
+            // 檢查水量減少 (蒸發/倒出) 或升降溫時是否超過溶解上限，依物理化學優先序進行分步結晶析出
+            checkCrystallization(mode = 'cool') {
+                const entries = Array.from(this.dissolvedPowderGrams.entries()).sort((a, b) => {
+                    const metaA = POWDER_META_MAP.get(a[0]);
+                    const metaB = POWDER_META_MAP.get(b[0]);
+                    if (!metaA || !metaB) return 0;
+                    if (mode === 'evaporate') {
+                        return metaA.solubility100 - metaB.solubility100;
+                    } else {
+                        const dropA = metaA.solubility100 - metaA.solubility25;
+                        const dropB = metaB.solubility100 - metaB.solubility25;
+                        return dropB - dropA;
+                    }
+                });
+
+                let anyCrystallized = [];
+
+                entries.forEach(([id, dissolvedG]) => {
+                    if (dissolvedG <= 0.005) return;
+                    const meta = POWDER_META_MAP.get(id);
+                    if (!meta) return;
+
+                    const maxAllowed = this.volume <= 0.2 ? 0 : this.getEffectiveMaxGramsFor(id);
+                    if (dissolvedG > maxAllowed + 0.01) {
+                        const precipG = dissolvedG - maxAllowed;
+                        this.dissolvedPowderGrams.set(id, Math.max(0, maxAllowed));
+
+                        const precipMoles = precipG / (meta.mw || 100);
+                        if (meta.weakAcidEqPerMole > 0) {
+                            this.weakAcidMoles = Math.max(0, this.weakAcidMoles - precipMoles * meta.weakAcidEqPerMole);
+                        }
+                        if (meta.strongOHEqPerMole > 0) {
+                            this.strongOHMoles = Math.max(0, this.strongOHMoles - precipMoles * meta.strongOHEqPerMole);
+                        }
+                        if (meta.weakBaseEqPerMole > 0) {
+                            this.weakBaseMoles = Math.max(0, this.weakBaseMoles - precipMoles * meta.weakBaseEqPerMole);
+                        }
+                        if (meta.isCarbonate) {
+                            this.carbonateMoles = Math.max(0, this.carbonateMoles - precipMoles);
+                        }
+
+                        const existingLayer = this.undissolved.find(u => u.id === id);
+                        if (existingLayer) {
+                            existingLayer.grams = Number((existingLayer.grams + precipG).toFixed(2));
+                            existingLayer.isCrystal = true;
+                        } else {
+                            this.undissolved.push({
+                                id: meta.id,
+                                name: meta.name,
+                                grams: Number(precipG.toFixed(2)),
+                                mw: meta.mw,
+                                color: meta.color,
+                                weakAcidEqPerMole: meta.weakAcidEqPerMole || 0,
+                                strongOHEqPerMole: meta.strongOHEqPerMole || 0,
+                                weakBaseEqPerMole: meta.weakBaseEqPerMole || 0,
+                                ka: meta.ka || 0,
+                                kb: meta.kb || 0,
+                                isCarbonate: meta.isCarbonate || false,
+                                isCalcium: meta.isCalcium || false,
+                                tint: meta.tint,
+                                isCrystal: true
+                            });
+                        }
+                        anyCrystallized.push(`${meta.name}(${precipG.toFixed(1)}g)`);
+                    }
+                });
+
+                if (anyCrystallized.length > 0) {
+                    this.setActiveEquation(`過飽和析出：${anyCrystallized.join('、')} (aq) → (s)↓`, 4.0);
+                    if (this.id === selectedBeakerId && Math.random() < 0.28) {
+                        showReactionBanner(`✨ 過飽和分步結晶析出：${anyCrystallized.join('、')}`);
+                    }
+                }
+            }
+
+            // 更新酸鹼中和計量、中和放熱與真實弱酸/弱鹼二次解離平衡 pH 值
+            updateChemistry() {
+                if (this.volume <= 0.1) {
+                    this.ph = 7.0;
+                    this.hConc = 0;
+                    this.ohConc = 0;
+                    return;
+                }
+
+                // 輔助函式：依反應消耗的酸/鹼當量，同步扣減已溶於水中的溶質克數與成分紀錄
+                const consumeDissolvedSolute = (powderId, labelName, gramsConsumed) => {
+                    if (gramsConsumed <= 0) return;
+                    if (this.dissolvedPowderGrams.has(powderId)) {
+                        const remG = Math.max(0, this.dissolvedPowderGrams.get(powderId) - gramsConsumed);
+                        if (remG <= 0.005) this.dissolvedPowderGrams.delete(powderId);
+                        else this.dissolvedPowderGrams.set(powderId, remG);
+                    }
+                    if (this.solutes.has(labelName)) {
+                        const remRec = Math.max(0, this.solutes.get(labelName) - gramsConsumed);
+                        if (remRec <= 0.005) this.solutes.delete(labelName);
+                        else this.solutes.set(labelName, Number(remRec.toFixed(3)));
+                    }
+                };
+
+                // 1. 強酸與強鹼直接完全中和放熱 (HCl + NaOH -> NaCl + H2O + 熱量)
+                if (this.strongHMoles > 1e-7 && this.strongOHMoles > 1e-7) {
+                    const react = Math.min(this.strongHMoles, this.strongOHMoles);
+                    this.strongHMoles -= react;
+                    this.strongOHMoles -= react;
+                    this.applyNeutralizationHeat(react, 57.3);
+
+                    consumeDissolvedSolute('res_naoh', '氫氧化鈉 (NaOH)', react * 1000 / 0.05);
+                    if (this.solutes.has('稀鹽酸 (HCl)')) {
+                        const remHcl = Math.max(0, this.solutes.get('稀鹽酸 (HCl)') - (react * 1000 / 0.05));
+                        if (remHcl <= 0.05) this.solutes.delete('稀鹽酸 (HCl)');
+                        else this.solutes.set('稀鹽酸 (HCl)', Number(remHcl.toFixed(2)));
+                    }
+                    const naclProduced = Number((react * 58.44).toFixed(2));
+                    if (naclProduced > 0.01) {
+                        this.solutes.set('氯化鈉(產物)', Number(((this.solutes.get('氯化鈉(產物)') || 0) + naclProduced).toFixed(2)));
+                    }
+                    this.setActiveEquation('強酸強鹼中和放熱：H⁺ + OH⁻ → H₂O + 熱量 (生成氯化鈉)', 4.5);
+                }
+
+                // 2. 強酸與弱酸分別與已溶解的小蘇打 (HCO3-) 非線性二階動力學反應 (r = k · [酸] · [HCO3-])
+                // 剛接觸濃度高時劇烈快速冒泡，隨反應物消耗濃度下降，速率非線性急劇放緩並逐漸淡出
+                if (this.carbonateMoles > 1e-7 && this.strongHMoles > 1e-7) {
+                    const maxReact = Math.min(this.carbonateMoles, this.strongHMoles);
+                    const litersFactor = Math.max(0.05, this.volume / 1000.0);
+                    const cCarb = this.carbonateMoles / litersFactor;
+                    const cAcid = this.strongHMoles / litersFactor;
+                    // 二階動力學速率正比於 [H+][HCO3-]，高濃度時劇烈反應，低濃度時呈平方級數緩慢淡出
+                    const secondOrderRate = 1.65 * cCarb * cAcid * litersFactor;
+                    const react = maxReact < 2e-6
+                        ? maxReact
+                        : Math.min(maxReact, Math.max(1.5e-6, Math.min(maxReact * 0.14, secondOrderRate)));
+
+                    this.carbonateMoles -= react;
+                    this.strongHMoles -= react;
+                    this.applyNeutralizationHeat(react, 38.0);
+
+                    consumeDissolvedSolute('baking_soda', '小蘇打粉', react * 84.01);
+                    if (this.solutes.has('稀鹽酸 (HCl)')) {
+                        const remHcl = Math.max(0, this.solutes.get('稀鹽酸 (HCl)') - (react * 1000 / 0.05));
+                        if (remHcl <= 0.05) this.solutes.delete('稀鹽酸 (HCl)');
+                        else this.solutes.set('稀鹽酸 (HCl)', Number(remHcl.toFixed(2)));
+                    }
+                    const saltG = react * 58.44;
+                    if (saltG > 0.001) {
+                        this.solutes.set('氯化鈉(產物)', Number(((this.solutes.get('氯化鈉(產物)') || 0) + saltG).toFixed(2)));
+                    }
+
+                    // 氣泡數量與生成機率隨瞬時反應速率非線性衰減（初期密集涌出 -> 末期偶爾一兩顆微泡淡出）
+                    const bubbleIntensity = react * 18000;
+                    if (bubbleIntensity >= 1) {
+                        this.spawnReactionBubbles(Math.min(10, Math.round(bubbleIntensity)), 'reaction');
+                    } else if (Math.random() < Math.max(0.03, bubbleIntensity)) {
+                        this.spawnReactionBubbles(1, 'reaction');
+                    }
+                    this.setActiveEquation('酸與碳酸氫鈉放熱：H⁺ + HCO₃⁻ → H₂O + CO₂↑ + 熱量', 3.5);
+                }
+
+                if (this.carbonateMoles > 1e-7 && this.weakAcidMoles > 1e-7) {
+                    const maxReact = Math.min(this.carbonateMoles, this.weakAcidMoles);
+                    const litersFactor = Math.max(0.05, this.volume / 1000.0);
+                    const cCarb = this.carbonateMoles / litersFactor;
+                    const cWeakAcid = this.weakAcidMoles / litersFactor;
+                    // 非線性二階動力學：初期雙濃度高時猛烈冒泡，隨濃度降低速率非線性大幅下降並緩慢淡出
+                    const secondOrderRate = 1.45 * cCarb * cWeakAcid * litersFactor;
+                    const react = maxReact < 2e-6
+                        ? maxReact
+                        : Math.min(maxReact, Math.max(1.2e-6, Math.min(maxReact * 0.13, secondOrderRate)));
+
+                    this.carbonateMoles -= react;
+                    this.weakAcidMoles -= react;
+                    this.applyNeutralizationHeat(react, 34.0);
+
+                    consumeDissolvedSolute('baking_soda', '小蘇打粉', react * 84.01);
+                    if (this.dissolvedPowderGrams.has('citric_acid') || this.solutes.has('檸檬酸粉末')) {
+                        consumeDissolvedSolute('citric_acid', '檸檬酸粉末', react * (192.12 / 3.0));
+                        const citrateG = react * (258.06 / 3.0);
+                        if (citrateG > 0.001) {
+                            this.solutes.set('檸檬酸鈉(產物)', Number(((this.solutes.get('檸檬酸鈉(產物)') || 0) + citrateG).toFixed(2)));
+                        }
+                    } else if (this.solutes.has('食用白醋')) {
+                        const remVin = Math.max(0, this.solutes.get('食用白醋') - (react * 1000 / 0.75));
+                        if (remVin <= 0.05) this.solutes.delete('食用白醋');
+                        else this.solutes.set('食用白醋', Number(remVin.toFixed(2)));
+                        const acetateG = react * 82.03;
+                        if (acetateG > 0.001) {
+                            this.solutes.set('乙酸鈉(產物)', Number(((this.solutes.get('乙酸鈉(產物)') || 0) + acetateG).toFixed(2)));
+                        }
+                    }
+
+                    // 氣泡產生量完全隨非線性反應速率由強轉弱、逐漸稀疏淡出
+                    const bubbleIntensity = react * 19000;
+                    if (bubbleIntensity >= 1) {
+                        this.spawnReactionBubbles(Math.min(10, Math.round(bubbleIntensity)), 'reaction');
+                    } else if (Math.random() < Math.max(0.025, bubbleIntensity)) {
+                        this.spawnReactionBubbles(1, 'reaction');
+                    }
+                    this.setActiveEquation('弱酸與小蘇打放熱：HA + NaHCO₃ → NaA + H₂O + CO₂↑ + 熱量', 3.5);
+                }
+
+                // 3. 強鹼與弱酸中和、強酸與弱鹼中和 (放熱)
+                if (this.strongOHMoles > 1e-7 && this.weakAcidMoles > 1e-7) {
+                    const maxReact = Math.min(this.strongOHMoles, this.weakAcidMoles);
+                    const react = maxReact < 5e-6 ? maxReact : Math.min(maxReact, Math.max(0.00005, maxReact * 0.05));
+                    this.strongOHMoles -= react;
+                    this.weakAcidMoles -= react;
+                    this.applyNeutralizationHeat(react, 52.0);
+                    consumeDissolvedSolute('citric_acid', '檸檬酸粉末', react * (192.12 / 3.0));
+                    this.setActiveEquation('弱酸強鹼中和放熱：HA + OH⁻ → A⁻ + H₂O + 熱量', 4.5);
+                }
+                if (this.strongHMoles > 1e-7 && this.weakBaseMoles > 1e-7) {
+                    const maxReact = Math.min(this.strongHMoles, this.weakBaseMoles);
+                    const react = maxReact < 5e-6 ? maxReact : Math.min(maxReact, Math.max(0.00005, maxReact * 0.05));
+                    this.strongHMoles -= react;
+                    this.weakBaseMoles -= react;
+                    this.applyNeutralizationHeat(react, 51.5);
+                    this.setActiveEquation('強酸弱鹼中和放熱：H⁺ + B → BH⁺ + 熱量', 4.5);
+                }
+
+                // 4. 弱酸與弱鹼相互中和 (放熱)
+                if (this.weakAcidMoles > 1e-7 && this.weakBaseMoles > 1e-7) {
+                    const maxReact = Math.min(this.weakAcidMoles, this.weakBaseMoles);
+                    const react = maxReact < 5e-6 ? maxReact : Math.min(maxReact, Math.max(0.00005, maxReact * 0.05));
+                    this.weakAcidMoles -= react;
+                    this.weakBaseMoles -= react;
+                    this.applyNeutralizationHeat(react, 45.0);
+                    consumeDissolvedSolute('citric_acid', '檸檬酸粉末', react * (192.12 / 3.0));
+                    this.setActiveEquation('弱酸弱鹼中和放熱：HA + B ⇌ A⁻ + BH⁺ + 熱量', 4.5);
+                }
+
+                const liters = this.volume / 1000.0;
+                const pKw = 14.0 - 0.032 * (this.temperature - 25.0);
+                const Kw = Math.pow(10, -pKw);
+                const neutralConc = Math.sqrt(Kw);
+
+                let hPlus = neutralConc;
+                let ohMinus = neutralConc;
+
+                if (this.strongHMoles > 1e-7) {
+                    hPlus = (this.strongHMoles / liters) + neutralConc;
+                    ohMinus = Kw / hPlus;
+                } else if (this.strongOHMoles > 1e-7) {
+                    ohMinus = (this.strongOHMoles / liters) + neutralConc;
+                    hPlus = Kw / ohMinus;
+                } else if (this.weakAcidMoles > 1e-7) {
+                    const C = this.weakAcidMoles / liters;
+                    const Ka = this.weakAcidKa || 7.4e-4;
+                    hPlus = (-Ka + Math.sqrt(Ka * Ka + 4 * Ka * C)) / 2 + neutralConc;
+                    ohMinus = Kw / hPlus;
+                } else if (this.carbonateMoles > 1e-7) {
+                    const C = this.carbonateMoles / liters;
+                    const Kb = 2.2e-8;
+                    ohMinus = (-Kb + Math.sqrt(Kb * Kb + 4 * Kb * C)) / 2 + 1.8e-6 * Math.min(1, C * 15);
+                    hPlus = Kw / ohMinus;
+                } else if (this.weakBaseMoles > 1e-7) {
+                    const C = this.weakBaseMoles / liters;
+                    const Kb = this.weakBaseKb || 1.8e-5;
+                    ohMinus = (-Kb + Math.sqrt(Kb * Kb + 4 * Kb * C)) / 2 + neutralConc;
+                    hPlus = Kw / ohMinus;
+                }
+
+                this.hConc = hPlus;
+                this.ohConc = ohMinus;
+                this.ph = Math.max(0.5, Math.min(13.8, -Math.log10(hPlus)));
+            }
+
+            // 生成氣泡：mode === 'soda' 時速度較慢、氣泡細緻且從杯壁與杯底緩慢上浮
+            spawnReactionBubbles(count, mode = 'reaction') {
+                const fillRatio = Math.min(1, this.volume / this.maxVolume);
+                const liquidTopY = this.y + this.height / 2 - 10 - fillRatio * (this.height - 24);
+                const liquidBottomY = this.y + this.height / 2 - 12;
+                const liquidHeight = Math.max(10, liquidBottomY - liquidTopY);
+
+                for (let i = 0; i < count; i++) {
+                    if (mode === 'soda') {
+                        // 汽水泡泡：上升速度慢 (0.28 ~ 0.62 px/frame)，分布於杯底與內壁成核點
+                        const nearWall = Math.random() < 0.55;
+                        const offsetX = nearWall
+                            ? (Math.random() < 0.5 ? -1 : 1) * (this.width / 2 - 10 - Math.random() * 8)
+                            : (Math.random() - 0.5) * (this.width - 26);
+                        bubbles.push({
+                            x: this.x + offsetX,
+                            y: liquidBottomY - Math.random() * (liquidHeight * 0.45),
+                            minY: liquidTopY + 3,
+                            vy: -(0.28 + Math.random() * 0.34),
+                            r: 1.2 + Math.random() * 1.4,
+                            wobbleFreq: 0.08,
+                            wobbleAmp: 0.18
+                        });
+                    } else {
+                        bubbles.push({
+                            x: this.x + (Math.random() - 0.5) * (this.width - 28),
+                            y: liquidBottomY - Math.random() * 14,
+                            minY: liquidTopY + 3,
+                            vy: -(0.95 + Math.random() * 1.2),
+                            r: 1.8 + Math.random() * 2.2,
+                            wobbleFreq: 0.14,
+                            wobbleAmp: 0.32
+                        });
+                    }
+                }
+                playLabSound('fizz', mode === 'soda' ? 320 : 140);
+            }
+
+            // 計算目前溶液渲染顏色 (含天然指示劑隨 pH 值連續漸變光譜與濃度飽和度)
+            getLiquidRGBA() {
+                if (this.indicatorType && this.indicatorStrength > 0.02) {
+                    const alpha = Math.min(0.88, 0.25 + this.indicatorStrength * 0.55);
+                    const p = this.ph;
+
+                    const lerpColor = (stops, phVal) => {
+                        if (phVal <= stops[0].p) return stops[0].rgb;
+                        if (phVal >= stops[stops.length - 1].p) return stops[stops.length - 1].rgb;
+                        for (let i = 0; i < stops.length - 1; i++) {
+                            const s0 = stops[i];
+                            const s1 = stops[i + 1];
+                            if (phVal >= s0.p && phVal <= s1.p) {
+                                const t = (phVal - s0.p) / (s1.p - s0.p);
+                                return [
+                                    Math.round(s0.rgb[0] + (s1.rgb[0] - s0.rgb[0]) * t),
+                                    Math.round(s0.rgb[1] + (s1.rgb[1] - s0.rgb[1]) * t),
+                                    Math.round(s0.rgb[2] + (s1.rgb[2] - s0.rgb[2]) * t)
+                                ];
+                            }
+                        }
+                        return stops[0].rgb;
+                    };
+
+                    if (this.indicatorType === 'cabbage') {
+                        const cabbageStops = [
+                            { p: 2.0, rgb: [220, 20, 60] },
+                            { p: 3.5, rgb: [236, 56, 118] },
+                            { p: 5.0, rgb: [192, 72, 185] },
+                            { p: 6.2, rgb: [147, 51, 234] },
+                            { p: 7.0, rgb: [118, 38, 202] },
+                            { p: 7.6, rgb: [67, 88, 214] },
+                            { p: 8.3, rgb: [16, 152, 168] },
+                            { p: 9.8, rgb: [16, 185, 129] },
+                            { p: 11.5, rgb: [132, 204, 22] }
+                        ];
+                        const [r, g, b] = lerpColor(cabbageStops, p);
+                        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+                    } else if (this.indicatorType === 'butterfly') {
+                        const peaStops = [
+                            { p: 2.5, rgb: [190, 38, 145] },
+                            { p: 4.8, rgb: [138, 66, 214] },
+                            { p: 6.8, rgb: [37, 99, 235] },
+                            { p: 8.5, rgb: [14, 155, 148] },
+                            { p: 11.0, rgb: [74, 195, 110] }
+                        ];
+                        const [r, g, b] = lerpColor(peaStops, p);
+                        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+                    } else if (this.indicatorType === 'phenolphthalein') {
+                        if (p <= 8.0) {
+                            return `rgba(${this.baseTint[0]}, ${this.baseTint[1]}, ${this.baseTint[2]}, ${this.baseTint[3]})`;
+                        }
+                        const fade = Math.min(1, (p - 8.0) / 2.0);
+                        const pinkAlpha = alpha * fade;
+                        return `rgba(236, 72, 153, ${Math.max(this.baseTint[3], pinkAlpha)})`;
+                    }
+                }
+
+                if (this.turbidity > 0.1) {
+                    const milky = Math.min(0.82, 0.25 + this.turbidity * 0.55);
+                    return `rgba(241, 245, 249, ${milky})`;
+                }
+
+                return `rgba(${this.baseTint[0]}, ${this.baseTint[1]}, ${this.baseTint[2]}, ${this.baseTint[3]})`;
+            }
+
+            getTiltButtonPos() {
+                return {
+                    x: this.x - this.width / 2 - 4,
+                    y: this.y - this.height / 2 - 4,
+                    r: 15
+                };
+            }
+
+            getDeleteButtonPos() {
+                return {
+                    x: this.x + this.width / 2 + 4,
+                    y: this.y - this.height / 2 - 4,
+                    r: 14
+                };
+            }
+
+            getMoveButtonPos() {
+                return {
+                    x: this.x + this.width / 2 + 4,
+                    y: this.y + this.height / 2 + 4,
+                    r: 14
+                };
+            }
+        }
+
+        class StirRod {
+            constructor(x, y) {
+                this.id = 'rod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                this.x = x;
+                this.y = y;
+                this.length = 148;
+                this.angle = 0.28;
+                this.stirPhase = 0;
+            }
+            getDeleteBtn() {
+                const topX = this.x + Math.sin(this.angle) * (this.length / 2);
+                const topY = this.y - Math.cos(this.angle) * (this.length / 2);
+                return { x: topX + 12, y: topY - 8, r: 13 };
+            }
+        }
+
+        class LitmusStrip {
+            constructor(x, y, paperColor) {
+                this.id = 'litmus_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                this.x = x;
+                this.y = y;
+                this.width = 18;
+                this.height = 78;
+                this.paperColor = paperColor; // 'red' | 'blue'
+                this.wetTipColor = null;
+                this.wetRatio = 0;
+            }
+            getDeleteBtn() {
+                return { x: this.x + 15, y: this.y - this.height / 2 - 4, r: 12 };
+            }
+        }
+
+        // ============================================================================
+        // 3. 粉末溶解、加入藥品與兩燒杯混合邏輯 (Noyes-Whitney 動力學 + 酸鹼化學促溶)
+        // ============================================================================
+        function dissolveBottomPowders(b, baseFraction) {
+            if (b.volume <= 0.5 || b.undissolved.length === 0) return false;
+            let didDissolve = false;
+
+            const tempSpeedMult = Math.pow(1.023, Math.max(0, b.temperature - 25.0));
+
+            for (let i = b.undissolved.length - 1; i >= 0; i--) {
+                const u = b.undissolved[i];
+                if (u.grams <= 0.015) {
+                    b.undissolved.splice(i, 1);
+                    didDissolve = true;
+                    continue;
+                }
+
+                const meta = POWDER_META_MAP.get(u.id);
+                const currentlyDissolved = b.dissolvedPowderGrams.get(u.id) || 0;
+                const maxAllowed = b.getEffectiveMaxGramsFor(u.id);
+                const remainingCapacity = Math.max(0, maxAllowed - currentlyDissolved);
+
+                // 杯底小蘇打沉澱遇酸時表面反應消耗並放熱
+                if (u.isCarbonate && (b.strongHMoles > 1e-5 || b.weakAcidMoles > 1e-5)) {
+                    const availableAcidEq = b.strongHMoles + b.weakAcidMoles;
+                    const solidMoles = u.grams / (u.mw || 84.01);
+                    const reactMoles = Math.min(solidMoles, availableAcidEq * 0.03, solidMoles * 0.02 + 0.00006);
+                    if (reactMoles > 1e-6) {
+                        const consumedGrams = reactMoles * (u.mw || 84.01);
+                        u.grams = Number(Math.max(0, u.grams - consumedGrams).toFixed(3));
+                        b.applyNeutralizationHeat(reactMoles, 36.0);
+
+                        if (b.solutes.has('小蘇打粉')) {
+                            const remRec = Math.max(0, b.solutes.get('小蘇打粉') - consumedGrams);
+                            if (remRec <= 0.005) b.solutes.delete('小蘇打粉');
+                            else b.solutes.set('小蘇打粉', Number(remRec.toFixed(3)));
+                        }
+                        if (b.strongHMoles >= reactMoles) {
+                            b.strongHMoles -= reactMoles;
+                        } else {
+                            const rem = reactMoles - b.strongHMoles;
+                            b.strongHMoles = 0;
+                            b.weakAcidMoles = Math.max(0, b.weakAcidMoles - rem);
+                            if (b.dissolvedPowderGrams.has('citric_acid') || b.solutes.has('檸檬酸粉末')) {
+                                const acidG = rem * (192.12 / 3.0);
+                                if (b.dissolvedPowderGrams.has('citric_acid')) {
+                                    const remA = Math.max(0, b.dissolvedPowderGrams.get('citric_acid') - acidG);
+                                    if (remA <= 0.005) b.dissolvedPowderGrams.delete('citric_acid');
+                                    else b.dissolvedPowderGrams.set('citric_acid', remA);
+                                }
+                                if (b.solutes.has('檸檬酸粉末')) {
+                                    const remRecA = Math.max(0, b.solutes.get('檸檬酸粉末') - acidG);
+                                    if (remRecA <= 0.005) b.solutes.delete('檸檬酸粉末');
+                                    else b.solutes.set('檸檬酸粉末', Number(remRecA.toFixed(3)));
+                                }
+                                const citrateG = rem * (258.06 / 3.0);
+                                b.solutes.set('檸檬酸鈉(產物)', Number(((b.solutes.get('檸檬酸鈉(產物)') || 0) + citrateG).toFixed(2)));
+                            }
+                        }
+                        b.spawnReactionBubbles(Math.min(5, Math.max(1, Math.ceil(reactMoles * 2400))), 'reaction');
+                        b.setActiveEquation('固液酸鹼反應放熱：NaHCO₃(s) + H⁺ → Na⁺ + H₂O + CO₂↑ + 熱量', 4.0);
+                        didDissolve = true;
+                        if (u.grams <= 0.015) {
+                            b.undissolved.splice(i, 1);
+                            continue;
+                        }
+                    }
+                }
+
+                if (remainingCapacity <= 0.001) {
+                    continue;
+                }
+
+                const unsatDrive = maxAllowed > 0 ? Math.max(0.15, remainingCapacity / maxAllowed) : 0;
+                const matRate = meta ? (meta.dissolveRateFactor || 1.0) : 1.0;
+                const crystalSurfaceFactor = u.isCrystal ? 0.55 : 1.0;
+                const effectiveFraction = Math.min(0.65, baseFraction * unsatDrive * matRate * crystalSurfaceFactor * tempSpeedMult);
+
+                const wantDissolve = u.grams < 0.04 ? u.grams : (u.grams * effectiveFraction);
+                const actualDissolve = Math.min(u.grams, remainingCapacity, wantDissolve);
+
+                if (actualDissolve > 0.0002) {
+                    u.grams = Number((u.grams - actualDissolve).toFixed(3));
+                    b.dissolvedPowderGrams.set(u.id, currentlyDissolved + actualDissolve);
+                    didDissolve = true;
+
+                    const moles = actualDissolve / (u.mw || 100);
+                    if (u.weakAcidEqPerMole > 0) {
+                        b.weakAcidMoles += moles * u.weakAcidEqPerMole;
+                        if (u.ka) b.weakAcidKa = u.ka;
+                    }
+                    if (u.strongOHEqPerMole > 0) {
+                        b.strongOHMoles += moles * u.strongOHEqPerMole;
+                    }
+                    if (u.weakBaseEqPerMole > 0) {
+                        b.weakBaseMoles += moles * u.weakBaseEqPerMole;
+                        if (u.kb) b.weakBaseKb = u.kb;
+                    }
+                    if (u.isCarbonate) {
+                        b.carbonateMoles += moles;
+                    }
+                    if (u.isCalcium) {
+                        b.calciumMoles += moles;
+                    }
+                    if (u.tint) {
+                        b.baseTint = [...u.tint];
+                    }
+
+                    if (u.grams <= 0.015) {
+                        b.undissolved.splice(i, 1);
+                    }
+                }
+            }
+            return didDissolve;
+        }
+
+        function applyCabinetItem(item, multiplier = 1.0) {
+            if (item.kind === 'litmus') {
+                const count = multiplier >= 2.5 ? Math.round(multiplier) : 1;
+                const center = screenToWorld({ x: container.clientWidth / 2, y: container.clientHeight / 2 });
+                for (let i = 0; i < count; i++) {
+                    const offsetX = count > 1 ? ((i % 5) - 2) * 20 : 0;
+                    const offsetY = count > 1 ? Math.floor(i / 5) * 18 : 0;
+                    litmusStrips.push(new LitmusStrip(center.x + offsetX + (Math.random() - 0.5) * 10, center.y + offsetY, item.paperColor));
+                }
+                playLabSound('paper');
+                return;
+            }
+
+            let b = beakers.find(bk => bk.id === selectedBeakerId) || beakers[0];
+            if (!b) {
+                spawnNewBeaker();
+                b = beakers[0];
+            }
+
+            if (item.kind === 'powder') {
+                const addGrams = Number((item.grams * multiplier).toFixed(3));
+                const prevRecord = b.solutes.get(item.name) || 0;
+                b.solutes.set(item.name, Number((prevRecord + addGrams).toFixed(3)));
+
+                const existing = b.undissolved.find(u => u.id === item.id);
+                if (existing) {
+                    existing.grams = Number((existing.grams + addGrams).toFixed(3));
+                } else {
+                    b.undissolved.push({
+                        id: item.id,
+                        name: item.name,
+                        grams: addGrams,
+                        mw: item.mw,
+                        color: item.color,
+                        weakAcidEqPerMole: item.weakAcidEqPerMole || 0,
+                        strongOHEqPerMole: item.strongOHEqPerMole || 0,
+                        weakBaseEqPerMole: item.weakBaseEqPerMole || 0,
+                        ka: item.ka || 0,
+                        kb: item.kb || 0,
+                        isCarbonate: item.isCarbonate || false,
+                        isCalcium: item.isCalcium || false,
+                        tint: item.tint || null,
+                        isCrystal: false
+                    });
+                }
+                dissolveBottomPowders(b, 0.35);
+                b.updateChemistry();
+                playLabSound('powder');
+            } else if (item.kind === 'indicator') {
+                if (b.volume < 5) {
+                    showReactionBanner('請先在燒杯中加入水再滴入指示劑！');
+                    playLabSound('ui');
+                    return;
+                }
+                b.indicatorType = item.indType;
+                b.indicatorStrength = Math.min(1.4, b.indicatorStrength + 0.25 * multiplier);
+                const prevInd = b.solutes.get(item.name) || 0;
+                b.solutes.set(item.name, Number((prevInd + multiplier).toFixed(2)));
+                b.updateChemistry();
+                playLabSound('drop');
+            } else if (item.kind === 'leaf') {
+                if (b.volume < 15) {
+                    showReactionBanner('請先加入足夠的水量浸泡植物葉片！');
+                    playLabSound('ui');
+                    return;
+                }
+                const leafCount = multiplier >= 2.5 ? Math.round(multiplier) : 1;
+                for (let i = 0; i < leafCount; i++) {
+                    b.leaves.push({ type: item.leafType, name: item.name, color: item.color, soakTime: 0 });
+                }
+                const prevLeaf = b.solutes.get(item.name) || 0;
+                b.solutes.set(item.name, prevLeaf + leafCount);
+                playLabSound('drop');
+            } else if (item.kind === 'liquid') {
+                const addVol = Number((item.vol * multiplier).toFixed(2));
+                if (b.volume + addVol > b.maxVolume) {
+                    showReactionBanner('燒杯容量已滿 (上限 500 mL)！');
+                    playLabSound('ui');
+                    return;
+                }
+                const addLiters = addVol / 1000.0;
+                const oldVol = b.volume;
+                b.volume += addVol;
+
+                if (b.indicatorStrength > 0 && oldVol > 0) {
+                    b.indicatorStrength *= (oldVol / b.volume);
+                }
+
+                if (item.strongHConc) b.strongHMoles += item.strongHConc * addLiters;
+                if (item.strongOHConc) b.strongOHMoles += item.strongOHConc * addLiters;
+                if (item.weakAcidConc) {
+                    b.weakAcidMoles += item.weakAcidConc * addLiters;
+                    if (item.ka) b.weakAcidKa = item.ka;
+                }
+                if (item.weakBaseConc) {
+                    b.weakBaseMoles += item.weakBaseConc * addLiters;
+                    if (item.kb) b.weakBaseKb = item.kb;
+                }
+                if (item.isCalcium) b.calciumMoles += (item.strongOHConc / 2) * addLiters;
+
+                // 碳酸可樂：加入溶有 CO2 氣體庫存，讓汽水在接下來數十秒內緩慢、持久地冒出泡泡
+                if (item.hasGas) {
+                    b.dissolvedCO2Moles += 0.14 * addLiters;
+                    b.spawnReactionBubbles(Math.min(5, Math.max(2, Math.round(2.5 * multiplier))), 'soda');
+                }
+
+                if (item.tint && !b.indicatorType) {
+                    b.baseTint = [...item.tint];
+                }
+
+                const prevSolVol = b.solutes.get(item.name) || 0;
+                b.solutes.set(item.name, Number((prevSolVol + addVol).toFixed(2)));
+
+                if (!item.volatile && LIQUID_RESIDUE_META_MAP.has(item.id)) {
+                    const resMeta = LIQUID_RESIDUE_META_MAP.get(item.id);
+                    const addedSolidG = Number((addVol * (item.residueGramsPerMl || 0.01)).toFixed(4));
+                    const prevG = b.dissolvedPowderGrams.get(resMeta.id) || 0;
+                    b.dissolvedPowderGrams.set(resMeta.id, prevG + addedSolidG);
+                }
+
+                dissolveBottomPowders(b, 0.5);
+                b.updateChemistry();
+                playLabSound('drop');
+            }
+
+            updateInfoPanel();
+        }
+
+        // 複製現有燒杯的完整化學與物理狀態
+        function duplicateBeaker(sourceBeaker) {
+            if (!sourceBeaker) return;
+            const clone = new Beaker(sourceBeaker.x + 148, sourceBeaker.y, sourceBeaker.volume);
+            clone.temperature = sourceBeaker.temperature;
+            clone.strongHMoles = sourceBeaker.strongHMoles;
+            clone.strongOHMoles = sourceBeaker.strongOHMoles;
+            clone.weakAcidMoles = sourceBeaker.weakAcidMoles;
+            clone.weakAcidKa = sourceBeaker.weakAcidKa;
+            clone.weakBaseMoles = sourceBeaker.weakBaseMoles;
+            clone.weakBaseKb = sourceBeaker.weakBaseKb;
+            clone.carbonateMoles = sourceBeaker.carbonateMoles;
+            clone.calciumMoles = sourceBeaker.calciumMoles;
+            clone.dissolvedCO2Moles = sourceBeaker.dissolvedCO2Moles;
+
+            clone.solutes = new Map(sourceBeaker.solutes);
+            clone.dissolvedPowderGrams = new Map(sourceBeaker.dissolvedPowderGrams);
+            clone.undissolved = sourceBeaker.undissolved.map(u => ({ ...u }));
+            clone.leaves = sourceBeaker.leaves.map(lf => ({ ...lf }));
+
+            clone.indicatorType = sourceBeaker.indicatorType;
+            clone.indicatorStrength = sourceBeaker.indicatorStrength;
+            clone.baseTint = [...sourceBeaker.baseTint];
+            clone.turbidity = sourceBeaker.turbidity;
+            clone.ph = sourceBeaker.ph;
+            clone.hConc = sourceBeaker.hConc;
+            clone.ohConc = sourceBeaker.ohConc;
+
+            beakers.push(clone);
+            selectedBeakerId = clone.id;
+            playLabSound('pop');
+            showReactionBanner(`📋 已複製「${sourceBeaker.label}」至「${clone.label}」（可進行對照實驗）`);
+            updateInfoPanel();
+        }
+
+        // 兩燒杯轉移溶液 (體積與溶質等比例轉移，指示劑濃度隨稀釋比例變化)
+        function transferLiquidBetweenBeakers(src, dst, transferVol) {
+            if (src.volume <= 0.1 || dst.volume >= dst.maxVolume) return 0;
+            const actualVol = Math.min(src.volume, dst.maxVolume - dst.volume, transferVol);
+            if (actualVol <= 0.02) return 0;
+
+            const ratio = actualVol / src.volume;
+            const dstOldVol = dst.volume;
+            const dstNewVol = dstOldVol + actualVol;
+
+            const moveStrongH = src.strongHMoles * ratio;
+            const moveStrongOH = src.strongOHMoles * ratio;
+            const moveWeakAcid = src.weakAcidMoles * ratio;
+            const moveWeakBase = src.weakBaseMoles * ratio;
+            const moveCarb = src.carbonateMoles * ratio;
+            const moveCalc = src.calciumMoles * ratio;
+            const moveCO2 = src.dissolvedCO2Moles * ratio;
+
+            src.strongHMoles -= moveStrongH;
+            src.strongOHMoles -= moveStrongOH;
+            src.weakAcidMoles -= moveWeakAcid;
+            src.weakBaseMoles -= moveWeakBase;
+            src.carbonateMoles -= moveCarb;
+            src.calciumMoles -= moveCalc;
+            src.dissolvedCO2Moles -= moveCO2;
+
+            dst.strongHMoles += moveStrongH;
+            dst.strongOHMoles += moveStrongOH;
+            dst.weakAcidMoles += moveWeakAcid;
+            if (moveWeakAcid > 0) dst.weakAcidKa = src.weakAcidKa;
+            dst.weakBaseMoles += moveWeakBase;
+            if (moveWeakBase > 0) dst.weakBaseKb = src.weakBaseKb;
+            dst.carbonateMoles += moveCarb;
+            dst.calciumMoles += moveCalc;
+            dst.dissolvedCO2Moles += moveCO2;
+
+            // 檢查石灰水 (Ca2+) 與小蘇打 (HCO3-) 混合產生白色碳酸鈣混濁沉澱
+            if ((src.calciumMoles > 0 || moveCalc > 0) && (dst.carbonateMoles > 0 || moveCarb > 0)) {
+                dst.turbidity = Math.min(1.0, dst.turbidity + 0.55);
+                dst.setActiveEquation('沉澱反應：Ca²⁺ + HCO₃⁻ + OH⁻ → CaCO₃↓ + H₂O', 5.0);
+                showReactionBanner('🧪 澄清石灰水遇碳酸氫鈉：產生白色碳酸鈣 (CaCO₃) 沉澱！');
+            }
+
+            const dstIndAmount = (dst.indicatorType ? dst.indicatorStrength * dstOldVol : 0) +
+                                 (src.indicatorType ? src.indicatorStrength * actualVol : 0);
+            if (dstIndAmount > 0.01) {
+                dst.indicatorType = dst.indicatorType || src.indicatorType;
+                dst.indicatorStrength = Math.min(1.4, dstIndAmount / dstNewVol);
+            } else if (dstOldVol > 0 && dst.indicatorStrength > 0) {
+                dst.indicatorStrength *= (dstOldVol / dstNewVol);
+            }
+
+            src.solutes.forEach((val, key) => {
+                const moved = val * ratio;
+                const rem = val - moved;
+                if (rem <= 0.02) src.solutes.delete(key);
+                else src.solutes.set(key, Number(rem.toFixed(2)));
+
+                const prevDst = dst.solutes.get(key) || 0;
+                dst.solutes.set(key, Number((prevDst + moved).toFixed(2)));
+            });
+
+            src.dissolvedPowderGrams.forEach((g, pid) => {
+                const movedG = g * ratio;
+                const remG = g - movedG;
+                if (remG <= 0.005) src.dissolvedPowderGrams.delete(pid);
+                else src.dissolvedPowderGrams.set(pid, remG);
+
+                const prevDstG = dst.dissolvedPowderGrams.get(pid) || 0;
+                dst.dissolvedPowderGrams.set(pid, prevDstG + movedG);
+            });
+
+            // 溫度熱平衡混合
+            dst.temperature = (dst.temperature * dstOldVol + src.temperature * actualVol) / dstNewVol;
+
+            src.volume = Math.max(0, src.volume - actualVol);
+            dst.volume = dstNewVol;
+
+            src.checkCrystallization();
+            dst.checkCrystallization();
+            src.updateChemistry();
+            dst.updateChemistry();
+            playLabSound('pour', 120);
+
+            return actualVol;
+        }
+
+        // 傾斜倒掉溶液 (體積與溶質等比例減少，指示劑單位濃度保持不變)
+        function discardTiltedLiquid(b, discardVol) {
+            if (b.volume <= 0.1) return 0;
+            const actualVol = Math.min(b.volume, discardVol);
+            const remainRatio = Math.max(0, (b.volume - actualVol) / b.volume);
+
+            b.strongHMoles *= remainRatio;
+            b.strongOHMoles *= remainRatio;
+            b.weakAcidMoles *= remainRatio;
+            b.weakBaseMoles *= remainRatio;
+            b.carbonateMoles *= remainRatio;
+            b.calciumMoles *= remainRatio;
+            b.dissolvedCO2Moles *= remainRatio;
+
+            b.solutes.forEach((val, key) => {
+                const rem = val * remainRatio;
+                if (rem <= 0.02) b.solutes.delete(key);
+                else b.solutes.set(key, Number(rem.toFixed(2)));
+            });
+
+            b.dissolvedPowderGrams.forEach((g, pid) => {
+                const remG = g * remainRatio;
+                if (remG <= 0.005) b.dissolvedPowderGrams.delete(pid);
+                else b.dissolvedPowderGrams.set(pid, remG);
+            });
+
+            b.volume = Math.max(0, b.volume - actualVol);
+            if (b.volume <= 0.1) {
+                b.volume = 0;
+                b.indicatorStrength = 0;
+                b.indicatorType = null;
+                b.turbidity = 0;
+                b.baseTint = [186, 230, 253, 0.24];
+            }
+
+            b.checkCrystallization();
+            b.updateChemistry();
+            playLabSound('pour', 130);
+            return actualVol;
+        }
+
+        // ============================================================================
+        // 4. 物理模擬與熱力學主更新迴圈
+        // ============================================================================
+        function updateSimulation() {
+            burner.flamePhase += 0.16;
+
+            // 1. 水龍頭加水稀釋
+            if (faucet.isOpen) {
+                const spoutX = faucet.x + 42;
+                const spoutY = faucet.y + 18;
+                let targetBeaker = null;
+
+                for (const b of beakers) {
+                    if (Math.abs(b.x - spoutX) < 52 && b.y > spoutY && b.y - b.height / 2 - spoutY < 180) {
+                        targetBeaker = b;
+                        break;
+                    }
+                }
+
+                const streamEndY = targetBeaker
+                    ? (targetBeaker.y + targetBeaker.height / 2 - 12 - (targetBeaker.volume / targetBeaker.maxVolume) * (targetBeaker.height - 22))
+                    : (spoutY + 210);
+
+                if (Math.random() < 0.7) {
+                    dropParticles.push({
+                        x: spoutX + (Math.random() - 0.5) * 4,
+                        y: spoutY,
+                        endY: streamEndY,
+                        vy: 5.5 + Math.random() * 2,
+                        color: 'rgba(125, 211, 252, 0.85)',
+                        r: 3
+                    });
+                    playLabSound('pour', 140);
+                }
+
+                if (targetBeaker && targetBeaker.volume < targetBeaker.maxVolume) {
+                    const oldVol = targetBeaker.volume;
+                    const addVol = 0.85;
+                    targetBeaker.volume = Math.min(targetBeaker.maxVolume, targetBeaker.volume + addVol);
+                    const dilRatio = oldVol / targetBeaker.volume;
+
+                    if (targetBeaker.indicatorStrength > 0) {
+                        targetBeaker.indicatorStrength *= dilRatio;
+                    }
+                    targetBeaker.turbidity *= dilRatio;
+                    targetBeaker.temperature = (targetBeaker.temperature * oldVol + 25.0 * addVol) / targetBeaker.volume;
+
+                    dissolveBottomPowders(targetBeaker, 0.03);
+                    targetBeaker.updateChemistry();
+                    if (targetBeaker.id === selectedBeakerId) updateInfoPanel();
+                }
+            }
+
+            // 2. 更新所有燒杯：加熱/冷卻、蒸發、自然緩慢溶解、汽水緩慢冒泡泡、植物葉片浸泡與傾斜倒水
+            beakers.forEach(b => {
+                b.wavePhase += 0.06 + b.stirAgitation * 0.25;
+                b.stirAgitation = Math.max(0, b.stirAgitation - 0.025);
+                if (b.equationTimer > 0) {
+                    b.equationTimer = Math.max(0, b.equationTimer - (1 / 60));
+                    if (b.equationTimer <= 0) b.activeEquation = '';
+                }
+
+                // 碳酸飲料溶解氣體緩慢持久冒出細緻氣泡 (溫度越高或攪拌時溢氣稍快，但整體持久且緩慢)
+                if (b.volume > 2 && b.dissolvedCO2Moles > 1e-6) {
+                    const tempBoost = 1.0 + Math.max(0, (b.temperature - 25.0) * 0.035);
+                    const stirBoost = 1.0 + b.stirAgitation * 2.5;
+                    const degasRate = 0.0000038 * tempBoost * stirBoost;
+                    b.dissolvedCO2Moles = Math.max(0, b.dissolvedCO2Moles - degasRate);
+
+                    const spawnProb = Math.min(0.32, (0.045 + b.dissolvedCO2Moles * 24) * tempBoost * (1 + b.stirAgitation));
+                    if (Math.random() < spawnProb) {
+                        b.spawnReactionBubbles(1, 'soda');
+                    }
+                }
+
+                // 未飽和時的自然緩慢溶解 (Noyes-Whitney 擴散動力學)
+                if (b.volume > 0.5 && b.undissolved.length > 0) {
+                    const natDissolved = dissolveBottomPowders(b, 0.0045);
+                    if (natDissolved) {
+                        b.updateChemistry();
+                        if (b.id === selectedBeakerId && Math.random() < 0.12) updateInfoPanel();
+                    }
+                }
+
+                // 持續推進溶液中的漸進酸鹼中和與二氧化碳冒泡反應
+                if (b.volume > 0.5 && (
+                    (b.carbonateMoles > 1e-7 && (b.strongHMoles > 1e-7 || b.weakAcidMoles > 1e-7)) ||
+                    (b.weakAcidMoles > 1e-7 && (b.strongOHMoles > 1e-7 || b.weakBaseMoles > 1e-7)) ||
+                    (b.strongHMoles > 1e-7 && b.weakBaseMoles > 1e-7)
+                )) {
+                    b.updateChemistry();
+                    if (b.id === selectedBeakerId && Math.random() < 0.18) updateInfoPanel();
+                }
+
+                // 酒精燈加熱判定
+                const beakerBottom = b.y + b.height / 2;
+                const gauzeTop = burner.y - 48;
+                const isOverBurner = burner.isLit &&
+                    Math.abs(b.x - burner.x) < 62 &&
+                    beakerBottom >= gauzeTop - 36 &&
+                    beakerBottom <= gauzeTop + 26;
+
+                b.isHeating = isOverBurner;
+
+                if (isOverBurner) {
+                    if (b.volume > 0.1) {
+                        if (b.temperature < 100.0) {
+                            const massFactor = Math.max(0.35, b.volume / 200.0);
+                            const prevTemp = b.temperature;
+                            b.temperature = Math.min(100.0, b.temperature + 0.042 / massFactor);
+
+                            if (Math.floor(prevTemp) !== Math.floor(b.temperature)) {
+                                b.checkCrystallization('cool');
+                            }
+                            if (b.undissolved.length > 0) {
+                                dissolveBottomPowders(b, 0.018);
+                            }
+                        }
+
+                        if (b.temperature >= 99.6) {
+                            const evapRate = 0.075;
+                            b.volume = Math.max(0, b.volume - evapRate);
+                            if (!b.activeEquation || b.equationTimer < 1.0) {
+                                b.setActiveEquation('汽化相變：H₂O(l) → H₂O(g)↑ (沸騰蒸發)', 1.5);
+                            }
+                            if (Math.random() < 0.45) {
+                                steamParticles.push({
+                                    x: b.x + (Math.random() - 0.5) * (b.width - 36),
+                                    y: b.y - b.height / 2 + 12,
+                                    vx: (Math.random() - 0.5) * 0.5,
+                                    vy: -1.1 - Math.random() * 0.9,
+                                    r: 4 + Math.random() * 4,
+                                    life: 1.0
+                                });
+                                playLabSound('fizz', 260);
+                            }
+
+                            b.checkCrystallization('evaporate');
+                            b.updateChemistry();
+                        }
+                    } else {
+                        b.temperature = Math.min(140.0, b.temperature + 0.06);
+                    }
+                    if (b.id === selectedBeakerId) updateInfoPanel();
+                } else {
+                    if (b.temperature > 25.0) {
+                        const prevTemp = b.temperature;
+                        const coolRate = 0.006 + (b.temperature - 25.0) * 0.00025;
+                        b.temperature = Math.max(25.0, b.temperature - coolRate);
+                        if (Math.floor(prevTemp) !== Math.floor(b.temperature) && b.volume > 0.5) {
+                            b.checkCrystallization('cool');
+                            b.updateChemistry();
+                        }
+                        if (b.id === selectedBeakerId && Math.random() < 0.15) updateInfoPanel();
+                    }
+                }
+
+                // 植物葉片浸泡逐步釋出天然指示劑色素
+                if (b.leaves.length > 0 && b.volume > 15) {
+                    b.leaves.forEach(lf => {
+                        lf.soakTime += 1 / 60;
+                        if (lf.soakTime > 1.2) {
+                            b.indicatorType = 'cabbage';
+                            b.indicatorStrength = Math.min(1.15, b.indicatorStrength + 0.0025);
+                        }
+                    });
+                }
+
+                // 處理左上角手動傾斜倒水
+                if (b.tiltAngle < -0.18 && b.volume > 0.1) {
+                    const tiltRatio = Math.min(1, (Math.abs(b.tiltAngle) - 0.18) / 0.75);
+                    const pourRate = 0.25 + tiltRatio * 2.2;
+                    // 依據旋轉角度計算左側杯口實際世界座標
+                    const rimLocalX = -b.width / 2 - 2;
+                    const rimLocalY = -b.height / 2 + 6;
+                    const cosA = Math.cos(b.tiltAngle);
+                    const sinA = Math.sin(b.tiltAngle);
+                    const spoutX = b.x + rimLocalX * cosA - rimLocalY * sinA;
+                    const spoutY = b.y + rimLocalX * sinA + rimLocalY * cosA;
+
+                    const receiver = beakers.find(other =>
+                        other.id !== b.id &&
+                        Math.abs(other.x - spoutX) < 58 &&
+                        other.y > spoutY &&
+                        other.y - other.height / 2 - spoutY < 190
+                    );
+
+                    if (receiver && receiver.volume < receiver.maxVolume) {
+                        const recvFill = Math.min(1, receiver.volume / receiver.maxVolume);
+                        const recvSurfaceY = receiver.y + receiver.height / 2 - 10 - recvFill * (receiver.height - 24);
+                        transferLiquidBetweenBeakers(b, receiver, pourRate);
+                        dropParticles.push({
+                            x: spoutX,
+                            y: spoutY,
+                            endY: recvSurfaceY,
+                            vy: 6,
+                            color: b.getLiquidRGBA(),
+                            r: 2.2 + tiltRatio * 2
+                        });
+                    } else {
+                        discardTiltedLiquid(b, pourRate);
+                        dropParticles.push({
+                            x: spoutX,
+                            y: spoutY,
+                            endY: spoutY + 180,
+                            vy: 6.5,
+                            color: b.getLiquidRGBA(),
+                            r: 2.2 + tiltRatio * 2
+                        });
+                    }
+                    if (b.id === selectedBeakerId || (receiver && receiver.id === selectedBeakerId)) {
+                        updateInfoPanel();
+                    }
+                }
+            });
+
+            // 3. 兩燒杯角落觸發由慢至快漸進傾倒混合
+            if (pourTargetInfo && draggingBeaker && pourTargetInfo.source.id === draggingBeaker.id) {
+                const { source, target, corner } = pourTargetInfo;
+                pourTargetInfo.progress = Math.min(1, pourTargetInfo.progress + 0.05);
+
+                if (pourTargetInfo.progress >= 1 && source.volume > 0.1 && target.volume < target.maxVolume) {
+                    pourTargetInfo.duration = (pourTargetInfo.duration || 0) + (1 / 60);
+                    // 漸進式倒入：前 1.2 秒極緩慢微滴加入 (0.12 mL/幀)，之後於 2.2 秒內平滑加快至 2.2 mL/幀
+                    const slowPhase = Math.min(1, pourTargetInfo.duration / 1.2);
+                    const fastPhase = Math.min(1, Math.max(0, (pourTargetInfo.duration - 1.2) / 2.2));
+                    const smoothRamp = Math.pow(fastPhase, 1.8);
+                    const flowRate = 0.08 + slowPhase * 0.12 + smoothRamp * 2.1;
+
+                    // 傾斜角度隨倒入進度由微傾漸進加大
+                    const targetTilt = (0.34 + slowPhase * 0.12 + smoothRamp * 0.34) * (corner === 'left' ? 1 : -1);
+                    source.tiltAngle += (targetTilt - source.tiltAngle) * 0.25;
+
+                    transferLiquidBetweenBeakers(source, target, flowRate);
+
+                    // 精確計算傾斜杯口在世界座標系中的位置，使液體從杯口直接流出
+                    const rimLocalX = (corner === 'left' ? 1 : -1) * (source.width / 2 + 2);
+                    const rimLocalY = -source.height / 2 + 6;
+                    const cosA = Math.cos(source.tiltAngle);
+                    const sinA = Math.sin(source.tiltAngle);
+                    const spoutX = source.x + rimLocalX * cosA - rimLocalY * sinA;
+                    const spoutY = source.y + rimLocalX * sinA + rimLocalY * cosA;
+
+                    const targetFill = Math.min(1, target.volume / target.maxVolume);
+                    const targetSurfaceY = target.y + target.height / 2 - 10 - targetFill * (target.height - 24);
+
+                    dropParticles.push({
+                        x: spoutX,
+                        y: spoutY,
+                        endY: Math.max(spoutY + 8, targetSurfaceY),
+                        vy: 5.5,
+                        color: source.getLiquidRGBA(),
+                        r: 1.6 + smoothRamp * 2.8
+                    });
+
+                    if (source.id === selectedBeakerId || target.id === selectedBeakerId) {
+                        updateInfoPanel();
+                    }
+                }
+            }
+
+            // 4. 實體玻璃攪拌棒碰觸燒杯攪拌加速溶解
+            stirRods.forEach(rod => {
+                const tipX = rod.x - Math.sin(rod.angle) * (rod.length / 2);
+                const tipY = rod.y + Math.cos(rod.angle) * (rod.length / 2);
+
+                for (const b of beakers) {
+                    if (b.volume > 5 &&
+                        Math.abs(tipX - b.x) < b.width / 2 - 8 &&
+                        tipY > b.y - b.height / 2 &&
+                        tipY < b.y + b.height / 2 - 6) {
+                        rod.stirPhase += 0.22;
+                        b.stirAgitation = Math.min(1.5, b.stirAgitation + 0.08);
+                        const dissolved = dissolveBottomPowders(b, 0.045);
+                        if (dissolved) {
+                            b.updateChemistry();
+                            if (b.id === selectedBeakerId) updateInfoPanel();
+                        }
+                        playLabSound('clink', 190);
+                    }
+                }
+            });
+
+            // 5. 更新氣泡、蒸氣與水滴粒子
+            for (let i = bubbles.length - 1; i >= 0; i--) {
+                const p = bubbles[i];
+                p.y += p.vy;
+                p.x += Math.sin(p.y * (p.wobbleFreq || 0.14)) * (p.wobbleAmp || 0.32);
+                if (p.y <= p.minY) bubbles.splice(i, 1);
+            }
+            for (let i = steamParticles.length - 1; i >= 0; i--) {
+                const s = steamParticles[i];
+                s.x += s.vx;
+                s.y += s.vy;
+                s.r += 0.08;
+                s.life -= 0.015;
+                if (s.life <= 0) steamParticles.splice(i, 1);
+            }
+            for (let i = dropParticles.length - 1; i >= 0; i--) {
+                const d = dropParticles[i];
+                d.y += d.vy;
+                if (d.y >= d.endY) dropParticles.splice(i, 1);
+            }
+        }
+
+        // ============================================================================
+        // 5. 實驗室畫布渲染引擎 (含真實重力水平液面與雙層結晶呈現)
+        // ============================================================================
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function renderLoop() {
+            updateSimulation();
+
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.save();
+            ctx.translate(viewOffset.x, viewOffset.y);
+            ctx.scale(viewScale, viewScale);
+
+            drawFaucet();
+            drawAlcoholBurner();
+
+            beakers.forEach(b => drawBeaker(b));
+            litmusStrips.forEach(ls => drawLitmusStrip(ls));
+            stirRods.forEach(rod => drawStirRod(rod));
+
+            if (pourTargetInfo && pourTargetInfo.progress < 1) {
+                const { target, corner, progress } = pourTargetInfo;
+                const cx = corner === 'left' ? (target.x - target.width / 2) : (target.x + target.width / 2);
+                const cy = target.y - target.height / 2;
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            bubbles.forEach(p => {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            steamParticles.forEach(s => {
+                ctx.fillStyle = `rgba(226, 232, 240, ${s.life * 0.38})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            dropParticles.forEach(d => {
+                ctx.fillStyle = d.color;
+                ctx.beginPath();
+                ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.restore();
+            requestAnimationFrame(renderLoop);
+        }
+
+        function drawFaucet() {
+            ctx.save();
+            ctx.translate(faucet.x, faucet.y);
+
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.roundRect(-55, -18, 16, 36, 4);
+            ctx.fill();
+
+            const pipeGrad = ctx.createLinearGradient(0, -10, 0, 10);
+            pipeGrad.addColorStop(0, '#cbd5e1');
+            pipeGrad.addColorStop(0.5, '#f8fafc');
+            pipeGrad.addColorStop(1, '#64748b');
+            ctx.fillStyle = pipeGrad;
+            ctx.beginPath();
+            ctx.roundRect(-40, -8, 86, 16, 6);
+            ctx.fill();
+
+            ctx.fillRect(34, 4, 16, 14);
+
+            ctx.fillStyle = faucet.isOpen ? '#22c55e' : '#ef4444';
+            ctx.beginPath();
+            ctx.roundRect(-8, -22, 34, 10, 5);
+            ctx.fill();
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(6, -12, 6, 6);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = `bold ${Math.round(11 * uiFontScale)}px "Noto Sans TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(faucet.isOpen ? '點擊關水' : '點擊開水', 10, -30);
+            ctx.restore();
+        }
+
+        function drawAlcoholBurner() {
+            ctx.save();
+            ctx.translate(burner.x, burner.y);
+
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-42, -44);
+            ctx.lineTo(-52, 48);
+            ctx.moveTo(42, -44);
+            ctx.lineTo(52, 48);
+            ctx.stroke();
+
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.roundRect(-54, -48, 108, 7, 3);
+            ctx.fill();
+            if (burner.isLit) {
+                const glow = ctx.createRadialGradient(0, -44, 4, 0, -44, 44);
+                glow.addColorStop(0, 'rgba(249, 115, 22, 0.85)');
+                glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+                ctx.fillStyle = glow;
+                ctx.fillRect(-44, -48, 88, 7);
+            }
+
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-26, 12, 52, 36, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+            ctx.beginPath();
+            ctx.roundRect(-24, 24, 48, 22, [0, 0, 10, 10]);
+            ctx.fill();
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(-7, 4, 14, 8);
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 4);
+            ctx.lineTo(0, -4);
+            ctx.stroke();
+
+            if (burner.isLit) {
+                const sway = Math.sin(burner.flamePhase) * 2.5;
+                const hMod = Math.cos(burner.flamePhase * 1.4) * 3;
+
+                ctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+                ctx.beginPath();
+                ctx.moveTo(-11, -4);
+                ctx.quadraticCurveTo(-13, -24, sway, -38 - hMod);
+                ctx.quadraticCurveTo(13, -24, 11, -4);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(186, 230, 253, 0.92)';
+                ctx.beginPath();
+                ctx.moveTo(-5, -4);
+                ctx.quadraticCurveTo(-6, -15, sway * 0.5, -24 - hMod * 0.5);
+                ctx.quadraticCurveTo(6, -15, 5, -4);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.fillStyle = burner.isLit ? '#fb923c' : '#cbd5e1';
+            ctx.font = `bold ${Math.round(11 * uiFontScale)}px "Noto Sans TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(burner.isLit ? '酒精燈加熱中 (點擊熄火)' : '酒精燈 (點擊點火)', 0, 64);
+
+            ctx.restore();
+        }
+
+        function drawBeaker(b) {
+            const isSelected = b.id === selectedBeakerId;
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.tiltAngle);
+
+            const halfW = b.width / 2;
+            const halfH = b.height / 2;
+
+            if (isSelected) {
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(-halfW - 6, -halfH - 6, b.width + 12, b.height + 12, 16);
+                ctx.stroke();
+            }
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(-halfW + 4, -halfH + 8, b.width - 8, b.height - 14, [0, 0, 12, 12]);
+            ctx.clip();
+
+            if (b.volume > 0.2) {
+                ctx.save();
+                ctx.rotate(-b.tiltAngle);
+                const fillRatio = Math.min(1, b.volume / b.maxVolume);
+                const liquidH = fillRatio * (b.height - 24);
+                const surfaceY = halfH - 10 - liquidH;
+
+                ctx.fillStyle = b.getLiquidRGBA();
+                ctx.beginPath();
+                ctx.moveTo(-b.width, surfaceY);
+                for (let x = -b.width; x <= b.width; x += 12) {
+                    const waveY = Math.sin(x * 0.08 + b.wavePhase) * (1.2 + b.stirAgitation * 2.5);
+                    ctx.lineTo(x, surfaceY + waveY);
+                }
+                ctx.lineTo(b.width, b.height);
+                ctx.lineTo(-b.width, b.height);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            b.leaves.forEach((lf, idx) => {
+                ctx.save();
+                const lx = -16 + idx * 14;
+                const ly = halfH - 22 - (idx % 2) * 10;
+                ctx.translate(lx, ly);
+                ctx.rotate(Math.sin(b.wavePhase * 0.5 + idx) * 0.18);
+                ctx.fillStyle = lf.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 12, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            let stackBottom = halfH - 7;
+            const maxStackTop = -halfH + 14;
+            const pxPerMl = (b.height - 24) / b.maxVolume;
+
+            b.undissolved.filter(u => u.grams > 0.015).forEach(u => {
+                if (stackBottom <= maxStackTop) return;
+
+                const maxInnerW = b.width - 14;
+                const spreadThreshold = 1.2;
+                const spreadRatio = Math.min(1.0, 0.22 + (u.grams / spreadThreshold) * 0.78);
+                const layerW = maxInnerW * spreadRatio;
+                const offsetX = -layerW / 2;
+
+                const bulkMl = u.grams / 0.9;
+                const fullHeightAtBulk = bulkMl * pxPerMl;
+
+                let rawLayerH;
+                if (u.grams <= spreadThreshold) {
+                    rawLayerH = Math.max(1.4, fullHeightAtBulk / spreadRatio);
+                } else {
+                    rawLayerH = fullHeightAtBulk;
+                }
+                const layerH = Math.min(stackBottom - maxStackTop, rawLayerH);
+                if (layerH <= 0.3) return;
+
+                ctx.fillStyle = u.color;
+                ctx.beginPath();
+                ctx.roundRect(offsetX, stackBottom - layerH, layerW, layerH, Math.min(3, layerH / 2));
+                ctx.fill();
+
+                if (u.isCrystal) {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+                    ctx.lineWidth = 0.9;
+                    ctx.stroke();
+                }
+                stackBottom -= (layerH + 0.6);
+            });
+
+            ctx.restore();
+
+            ctx.strokeStyle = isSelected ? '#38bdf8' : 'rgba(203, 213, 225, 0.85)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-halfW - 4, -halfH + 4);
+            ctx.lineTo(-halfW + 2, -halfH + 10);
+            ctx.lineTo(-halfW + 2, halfH - 12);
+            ctx.quadraticCurveTo(-halfW + 2, halfH - 4, -halfW + 12, halfH - 4);
+            ctx.lineTo(halfW - 12, halfH - 4);
+            ctx.quadraticCurveTo(halfW - 2, halfH - 4, halfW - 2, halfH - 12);
+            ctx.lineTo(halfW - 2, -halfH + 10);
+            ctx.lineTo(halfW + 4, -halfH + 4);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+            ctx.font = 'bold 9px monospace';
+            ctx.textAlign = 'left';
+            [100, 200, 300, 400].forEach(ml => {
+                const yPos = halfH - 10 - (ml / b.maxVolume) * (b.height - 24);
+                ctx.beginPath();
+                ctx.moveTo(-halfW + 3, yPos);
+                ctx.lineTo(-halfW + 13, yPos);
+                ctx.stroke();
+                ctx.fillText(`${ml}`, -halfW + 16, yPos + 3);
+            });
+
+            ctx.restore();
+
+            const tiltBtn = b.getTiltButtonPos();
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(tiltBtn.x, tiltBtn.y, tiltBtn.r, 0, Math.PI * 2);
+            ctx.fillStyle = '#0284c7';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(tiltBtn.x - 5, tiltBtn.y - 5, 10, 10);
+            ctx.restore();
+
+            const delBtn = b.getDeleteButtonPos();
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(delBtn.x, delBtn.y, delBtn.r, 0, Math.PI * 2);
+            ctx.fillStyle = '#e11d48';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(delBtn.x - 4, delBtn.y - 4);
+            ctx.lineTo(delBtn.x + 4, delBtn.y + 4);
+            ctx.moveTo(delBtn.x + 4, delBtn.y - 4);
+            ctx.lineTo(delBtn.x - 4, delBtn.y + 4);
+            ctx.stroke();
+            ctx.restore();
+
+            const moveBtn = b.getMoveButtonPos();
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(moveBtn.x, moveBtn.y, moveBtn.r, 0, Math.PI * 2);
+            ctx.fillStyle = '#0d9488';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(moveBtn.x - 5, moveBtn.y);
+            ctx.lineTo(moveBtn.x + 5, moveBtn.y);
+            ctx.moveTo(moveBtn.x, moveBtn.y - 5);
+            ctx.lineTo(moveBtn.x, moveBtn.y + 5);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#7dd3fc';
+            ctx.font = `bold ${Math.round(12 * uiFontScale)}px "Noto Sans TC", sans-serif`;
+            ctx.fillText(`${b.label} (${Math.round(b.volume)}mL)`, b.x, b.y + halfH + 16 * uiFontScale);
+
+            let nextLabelY = b.y + halfH + 31 * uiFontScale;
+            const tempStr = `${b.temperature.toFixed(1)}°C`;
+
+            if (b.volume <= 0.1) {
+                const hasSolid = b.undissolved.some(u => u.grams > 0.015);
+                ctx.fillStyle = hasSolid ? '#fcd34d' : '#94a3b8';
+                ctx.font = `bold ${Math.round(11 * uiFontScale)}px "Noto Sans TC", sans-serif`;
+                const statePrefix = showPhData ? (hasSolid ? '固體結晶殘留' : '空杯') : '乾燥';
+                ctx.fillText(`${statePrefix} · ${tempStr}`, b.x, nextLabelY);
+                nextLabelY += 15 * uiFontScale;
+            } else if (showPhData) {
+                const statusLabel = b.ph < 6.6 ? '酸性' : (b.ph > 7.4 ? '鹼性' : '中性');
+                ctx.fillStyle = b.ph < 6.6 ? '#fda4af' : (b.ph > 7.4 ? '#67e8f9' : '#6ee7b7');
+                ctx.font = `bold ${Math.round(11 * uiFontScale)}px "Noto Sans TC", sans-serif`;
+                ctx.fillText(`${statusLabel} · pH ${b.ph.toFixed(1)} · ${tempStr}`, b.x, nextLabelY);
+                nextLabelY += 15 * uiFontScale;
+            } else {
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = `bold ${Math.round(11 * uiFontScale)}px "Noto Sans TC", sans-serif`;
+                ctx.fillText(`溫度 · ${tempStr}`, b.x, nextLabelY);
+                nextLabelY += 15 * uiFontScale;
+            }
+
+            if (showBeakerComposition) {
+                const matNames = [];
+                b.solutes.forEach((_, key) => {
+                    matNames.push(key.replace(/粉末| \(.+\)/g, ''));
+                });
+                b.undissolved.filter(u => u.grams > 0.015).forEach(u => {
+                    const cleanName = u.name.replace(/粉末| \(.+\)/g, '');
+                    if (!matNames.includes(cleanName)) matNames.push(cleanName);
+                });
+
+                const compDisplay = matNames.length > 0
+                    ? matNames.join('、')
+                    : (b.volume > 0.1 ? '純水' : '無物質');
+
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = `600 ${Math.round(10.5 * uiFontScale)}px "Noto Sans TC", sans-serif`;
+                const maxLineChars = 16;
+                if (compDisplay.length <= maxLineChars) {
+                    ctx.fillText(`成分：${compDisplay}`, b.x, nextLabelY);
+                } else {
+                    ctx.fillText(`成分：${compDisplay.slice(0, maxLineChars)}`, b.x, nextLabelY);
+                    ctx.fillText(compDisplay.slice(maxLineChars, maxLineChars * 2) + (compDisplay.length > maxLineChars * 2 ? '…' : ''), b.x, nextLabelY + 13 * uiFontScale);
+                }
+            }
+
+            if (showReactionEquations && b.activeEquation && b.equationTimer > 0) {
+                const eqText = b.activeEquation;
+                ctx.font = `bold ${Math.round(10.5 * uiFontScale)}px "Noto Sans TC", monospace`;
+                const textW = ctx.measureText(eqText).width;
+                const boxW = textW + 18;
+                const boxH = Math.round(22 * uiFontScale);
+                const boxY = b.y - halfH - 22 - boxH;
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.roundRect(b.x - boxW / 2, boxY, boxW, boxH, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#fde68a';
+                ctx.fillText(eqText, b.x, boxY + boxH * 0.66);
+            }
+            ctx.restore();
+        }
+
+        function drawStirRod(rod) {
+            ctx.save();
+            ctx.translate(rod.x, rod.y);
+            const wobble = Math.sin(rod.stirPhase) * 0.08;
+            ctx.rotate(rod.angle + wobble);
+
+            const grad = ctx.createLinearGradient(-4, 0, 4, 0);
+            grad.addColorStop(0, 'rgba(148, 163, 184, 0.7)');
+            grad.addColorStop(0.4, 'rgba(255, 255, 255, 0.92)');
+            grad.addColorStop(1, 'rgba(100, 116, 139, 0.75)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(-4, -rod.length / 2, 8, rod.length, 4);
+            ctx.fill();
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = `bold ${Math.round(10 * uiFontScale)}px "Noto Sans TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('玻璃攪拌棒', 0, 4);
+            ctx.restore();
+
+            const del = rod.getDeleteBtn();
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(del.x, del.y, del.r, 0, Math.PI * 2);
+            ctx.fillStyle = '#e11d48';
+            ctx.fill();
+            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(del.x - 3.5, del.y - 3.5);
+            ctx.lineTo(del.x + 3.5, del.y + 3.5);
+            ctx.moveTo(del.x + 3.5, del.y - 3.5);
+            ctx.lineTo(del.x - 3.5, del.y + 3.5);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawLitmusStrip(ls) {
+            const tipX = ls.x;
+            const tipY = ls.y + ls.height / 2 - 4;
+            for (const b of beakers) {
+                if (b.volume > 5) {
+                    const fillRatio = Math.min(1, b.volume / b.maxVolume);
+                    const liquidTop = b.y + b.height / 2 - 10 - fillRatio * (b.height - 24);
+                    if (Math.abs(tipX - b.x) < b.width / 2 - 6 && tipY > liquidTop && tipY < b.y + b.height / 2) {
+                        const depth = Math.min(0.65, (tipY - liquidTop) / ls.height + 0.25);
+                        if (depth > ls.wetRatio + 0.05) playLabSound('paper', 240);
+                        ls.wetRatio = Math.max(ls.wetRatio, depth);
+                        if (ls.paperColor === 'red' && b.ph > 7.4) {
+                            ls.wetTipColor = '#2563eb';
+                        } else if (ls.paperColor === 'blue' && b.ph < 6.6) {
+                            ls.wetTipColor = '#e11d48';
+                        } else {
+                            ls.wetTipColor = ls.paperColor === 'red' ? '#be123c' : '#1d4ed8';
+                        }
+                    }
+                }
+            }
+
+            ctx.save();
+            ctx.translate(ls.x, ls.y);
+            const baseCol = ls.paperColor === 'red' ? '#fda4af' : '#93c5fd';
+            ctx.fillStyle = baseCol;
+            ctx.beginPath();
+            ctx.roundRect(-ls.width / 2, -ls.height / 2, ls.width, ls.height, 3);
+            ctx.fill();
+
+            if (ls.wetRatio > 0 && ls.wetTipColor) {
+                const wetH = ls.height * ls.wetRatio;
+                ctx.fillStyle = ls.wetTipColor;
+                ctx.beginPath();
+                ctx.roundRect(-ls.width / 2, ls.height / 2 - wetH, ls.width, wetH, [0, 0, 3, 3]);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = `bold ${Math.round(10 * uiFontScale)}px "Noto Sans TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(ls.paperColor === 'red' ? '紅石蕊' : '藍石蕊', 0, ls.height / 2 + 13 * uiFontScale);
+            ctx.restore();
+
+            const del = ls.getDeleteBtn();
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(del.x, del.y, del.r, 0, Math.PI * 2);
+            ctx.fillStyle = '#e11d48';
+            ctx.fill();
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(del.x - 3, del.y - 3);
+            ctx.lineTo(del.x + 3, del.y + 3);
+            ctx.moveTo(del.x + 3, del.y - 3);
+            ctx.lineTo(del.x - 3, del.y + 3);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // ============================================================================
+        // 6. 滑鼠與平板觸控互動事件處理
+        // ============================================================================
+        function getScreenCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        function screenToWorld(sp) {
+            return { x: (sp.x - viewOffset.x) / viewScale, y: (sp.y - viewOffset.y) / viewScale };
+        }
+
+        function updateZoomLabel() {
+            document.getElementById('zoom-reset-btn').textContent = `視角 ${Math.round(viewScale * 100)}%`;
+        }
+
+        function resetViewport() {
+            viewScale = 1.0;
+            viewOffset = { x: 0, y: 0 };
+            updateZoomLabel();
+            playLabSound('ui');
+        }
+
+        function toggleSettingsMenu(forceState) {
+            if (forceState && typeof forceState.stopPropagation === 'function') {
+                forceState.stopPropagation();
+                forceState = undefined;
+            }
+            const menu = document.getElementById('settings-dropdown');
+            if (typeof forceState === 'boolean') {
+                menu.classList.toggle('hidden', !forceState);
+            } else {
+                menu.classList.toggle('hidden');
+            }
+            playLabSound('ui');
+        }
+
+        window.addEventListener('pointerdown', e => {
+            const wrapper = document.getElementById('settings-dropdown-wrapper');
+            const menu = document.getElementById('settings-dropdown');
+            if (wrapper && menu && !menu.classList.contains('hidden') && !wrapper.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        function applyUiFontScale() {
+            document.documentElement.style.fontSize = `${Math.round(16 * uiFontScale)}px`;
+            const label = document.getElementById('font-scale-label');
+            if (label) label.textContent = `${Math.round(uiFontScale * 100)}%`;
+        }
+
+        function changeUiFontScale(delta) {
+            uiFontScale = Math.max(0.8, Math.min(1.4, Number((uiFontScale + delta).toFixed(2))));
+            applyUiFontScale();
+            playLabSound('ui');
+        }
+
+        function resetUiFontScale() {
+            uiFontScale = 1.0;
+            applyUiFontScale();
+            playLabSound('ui');
+        }
+
+        canvas.addEventListener('pointerdown', e => {
+            canvas.setPointerCapture(e.pointerId);
+            const sp = getScreenCoords(e);
+            activePointers.set(e.pointerId, sp);
+
+            clearTimeout(longPressTimer);
+            longPressTriggered = false;
+
+            if (activePointers.size === 2) {
+                draggingBeaker = null;
+                draggingStirRod = null;
+                draggingLitmus = null;
+                tiltingBeaker = null;
+                isPanning = false;
+                const pts = Array.from(activePointers.values());
+                initialPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                initialPinchScale = viewScale;
+                initialPinchCenter = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+                initialViewOffset = { ...viewOffset };
+                return;
+            }
+
+            const pos = screenToWorld(sp);
+
+            // 1. 檢查水龍頭點擊
+            if (Math.hypot(pos.x - (faucet.x + 8), pos.y - faucet.y) < 36) {
+                faucet.isOpen = !faucet.isOpen;
+                playLabSound('drop');
+                return;
+            }
+
+            // 2. 檢查酒精燈點擊點火/熄火
+            if (Math.hypot(pos.x - burner.x, pos.y - (burner.y + 10)) < 48) {
+                burner.isLit = !burner.isLit;
+                playLabSound(burner.isLit ? 'ignite' : 'extinguish');
+                return;
+            }
+
+            // 3. 檢查石蕊試紙刪除與拖曳
+            for (let i = litmusStrips.length - 1; i >= 0; i--) {
+                const ls = litmusStrips[i];
+                const del = ls.getDeleteBtn();
+                if (Math.hypot(pos.x - del.x, pos.y - del.y) <= del.r + 3) {
+                    litmusStrips.splice(i, 1);
+                    playLabSound('remove');
+                    return;
+                }
+                if (Math.abs(pos.x - ls.x) <= 26 && Math.abs(pos.y - ls.y) <= ls.height / 2 + 16) {
+                    draggingLitmus = ls;
+                    dragOffset = { x: pos.x - ls.x, y: pos.y - ls.y };
+                    litmusStrips.splice(i, 1);
+                    litmusStrips.push(ls);
+                    playLabSound('paper');
+                    return;
+                }
+            }
+
+            // 4. 檢查玻璃攪拌棒刪除與拖曳
+            for (let i = stirRods.length - 1; i >= 0; i--) {
+                const rod = stirRods[i];
+                const del = rod.getDeleteBtn();
+                if (Math.hypot(pos.x - del.x, pos.y - del.y) <= del.r + 5) {
+                    stirRods.splice(i, 1);
+                    playLabSound('remove');
+                    return;
+                }
+                if (Math.hypot(pos.x - rod.x, pos.y - rod.y) <= 48) {
+                    draggingStirRod = rod;
+                    dragOffset = { x: pos.x - rod.x, y: pos.y - rod.y };
+                    playLabSound('clink');
+                    return;
+                }
+            }
+
+            // 5. 檢查燒杯左上角傾斜鈕、右上角刪除鈕與燒杯本體拖曳
+            for (let i = beakers.length - 1; i >= 0; i--) {
+                const b = beakers[i];
+                const tiltBtn = b.getTiltButtonPos();
+                if (Math.hypot(pos.x - tiltBtn.x, pos.y - tiltBtn.y) <= tiltBtn.r + 6) {
+                    selectedBeakerId = b.id;
+                    tiltingBeaker = b;
+                    tiltStartY = pos.y;
+                    updateInfoPanel();
+                    playLabSound('clink');
+                    return;
+                }
+
+                const delBtn = b.getDeleteButtonPos();
+                if (Math.hypot(pos.x - delBtn.x, pos.y - delBtn.y) <= delBtn.r + 5) {
+                    beakers.splice(i, 1);
+                    if (selectedBeakerId === b.id) {
+                        selectedBeakerId = beakers[0] ? beakers[0].id : null;
+                    }
+                    updateInfoPanel();
+                    playLabSound('remove');
+                    return;
+                }
+
+                const moveBtn = b.getMoveButtonPos();
+                const hitMoveBtn = Math.hypot(pos.x - moveBtn.x, pos.y - moveBtn.y) <= moveBtn.r + 6;
+                const hitBody = Math.abs(pos.x - b.x) <= b.width / 2 + 4 && Math.abs(pos.y - b.y) <= b.height / 2 + 4;
+
+                if (hitMoveBtn || hitBody) {
+                    selectedBeakerId = b.id;
+                    draggingBeaker = b;
+                    dragOffset = { x: pos.x - b.x, y: pos.y - b.y };
+                    beakers.splice(i, 1);
+                    beakers.push(b);
+                    updateInfoPanel();
+                    playLabSound('clink');
+
+                    if (!hitMoveBtn) {
+                        longPressStartPos = { ...pos };
+                        longPressTimer = setTimeout(() => {
+                            if (draggingBeaker && draggingBeaker.id === b.id && !longPressTriggered) {
+                                longPressTriggered = true;
+                                duplicateBeaker(b);
+                            }
+                        }, 520);
+                    }
+                    return;
+                }
+            }
+
+            // 6. 空白處拖曳平移畫布
+            isPanning = true;
+            panStart = { x: sp.x - viewOffset.x, y: sp.y - viewOffset.y };
+        });
+
+        canvas.addEventListener('pointermove', e => {
+            const sp = getScreenCoords(e);
+            if (activePointers.has(e.pointerId)) {
+                activePointers.set(e.pointerId, sp);
+            }
+
+            if (activePointers.size === 2 && initialPinchDist > 10) {
+                clearTimeout(longPressTimer);
+                const pts = Array.from(activePointers.values());
+                const currDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                const currCenter = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+                const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, initialPinchScale * (currDist / initialPinchDist)));
+                const ratio = nextScale / initialPinchScale;
+
+                viewOffset.x = currCenter.x - (initialPinchCenter.x - initialViewOffset.x) * ratio;
+                viewOffset.y = currCenter.y - (initialPinchCenter.y - initialViewOffset.y) * ratio;
+                viewScale = nextScale;
+                updateZoomLabel();
+                return;
+            }
+
+            const pos = screenToWorld(sp);
+
+            if (longPressTimer && Math.hypot(pos.x - longPressStartPos.x, pos.y - longPressStartPos.y) > 8) {
+                clearTimeout(longPressTimer);
+                longPressTimer = null;
+            }
+
+            if (tiltingBeaker) {
+                const deltaY = pos.y - tiltStartY;
+                if (deltaY <= 0) {
+                    tiltingBeaker.tiltAngle = 0;
+                } else {
+                    const ratio = Math.min(1, deltaY / 95);
+                    tiltingBeaker.tiltAngle = -ratio * 0.92;
+                }
+                return;
+            }
+
+            if (draggingLitmus) {
+                draggingLitmus.x = pos.x - dragOffset.x;
+                draggingLitmus.y = pos.y - dragOffset.y;
+                return;
+            }
+
+            if (draggingStirRod) {
+                draggingStirRod.x = pos.x - dragOffset.x;
+                draggingStirRod.y = pos.y - dragOffset.y;
+                return;
+            }
+
+            if (draggingBeaker) {
+                draggingBeaker.x = pos.x - dragOffset.x;
+                draggingBeaker.y = pos.y - dragOffset.y;
+
+                // 判定：要倒的那一杯的左下角碰到被倒的右上角，或是右下角碰到被倒的左上角
+                const srcBottomLeftX = draggingBeaker.x - draggingBeaker.width / 2;
+                const srcBottomLeftY = draggingBeaker.y + draggingBeaker.height / 2;
+                const srcBottomRightX = draggingBeaker.x + draggingBeaker.width / 2;
+                const srcBottomRightY = draggingBeaker.y + draggingBeaker.height / 2;
+
+                let matchedTarget = null;
+                for (const other of beakers) {
+                    if (other.id === draggingBeaker.id) continue;
+                    const dstTopLeftX = other.x - other.width / 2;
+                    const dstTopLeftY = other.y - other.height / 2;
+                    const dstTopRightX = other.x + other.width / 2;
+                    const dstTopRightY = other.y - other.height / 2;
+
+                    // 要倒的右下角碰到被倒的左上角 -> 從右側杯口往左下方倒入
+                    const distRightToLeft = Math.hypot(srcBottomRightX - dstTopLeftX, srcBottomRightY - dstTopLeftY);
+                    // 要倒的左下角碰到被倒的右上角 -> 從左側杯口往右下方倒入
+                    const distLeftToRight = Math.hypot(srcBottomLeftX - dstTopRightX, srcBottomLeftY - dstTopRightY);
+
+                    if (distRightToLeft < 42) {
+                        matchedTarget = { target: other, corner: 'left' };
+                        break;
+                    } else if (distLeftToRight < 42) {
+                        matchedTarget = { target: other, corner: 'right' };
+                        break;
+                    }
+                }
+
+                if (matchedTarget) {
+                    if (!pourTargetInfo || pourTargetInfo.target.id !== matchedTarget.target.id || pourTargetInfo.corner !== matchedTarget.corner) {
+                        pourTargetInfo = {
+                            source: draggingBeaker,
+                            target: matchedTarget.target,
+                            corner: matchedTarget.corner,
+                            progress: 0,
+                            duration: 0
+                        };
+                    }
+                } else {
+                    pourTargetInfo = null;
+                    draggingBeaker.tiltAngle = 0;
+                }
+                return;
+            }
+
+            if (isPanning && activePointers.size === 1) {
+                viewOffset.x = sp.x - panStart.x;
+                viewOffset.y = sp.y - panStart.y;
+            }
+        });
+
+        function handlePointerEnd(e) {
+            clearTimeout(longPressTimer);
+            longPressTimer = null;
+            activePointers.delete(e.pointerId);
+            if (activePointers.size < 2) initialPinchDist = 0;
+            if (activePointers.size === 0) isPanning = false;
+
+            if (tiltingBeaker) {
+                tiltingBeaker.tiltAngle = 0;
+                tiltingBeaker = null;
+            }
+            if (draggingBeaker) {
+                const beakerBottomY = draggingBeaker.y + draggingBeaker.height / 2;
+                const gauzeTopY = burner.y - 48;
+                if (Math.abs(draggingBeaker.x - burner.x) < 55 && Math.abs(beakerBottomY - gauzeTopY) < 40) {
+                    draggingBeaker.x = burner.x;
+                    draggingBeaker.y = gauzeTopY - draggingBeaker.height / 2;
+                }
+                playLabSound('clink');
+                draggingBeaker.tiltAngle = 0;
+                draggingBeaker = null;
+                pourTargetInfo = null;
+            }
+            draggingStirRod = null;
+            draggingLitmus = null;
+        }
+
+        canvas.addEventListener('pointerup', handlePointerEnd);
+        canvas.addEventListener('pointercancel', handlePointerEnd);
+
+        canvas.addEventListener('contextmenu', e => {
+            e.preventDefault();
+            const sp = getScreenCoords(e);
+            const pos = screenToWorld(sp);
+            for (let i = beakers.length - 1; i >= 0; i--) {
+                const b = beakers[i];
+                if (Math.abs(pos.x - b.x) <= b.width / 2 + 4 && Math.abs(pos.y - b.y) <= b.height / 2 + 4) {
+                    duplicateBeaker(b);
+                    return;
+                }
+            }
+        });
+
+        canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            const sp = getScreenCoords(e);
+            const factor = e.deltaY < 0 ? 1.1 : 0.9;
+            const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, viewScale * factor));
+            const ratio = nextScale / viewScale;
+            viewOffset.x = sp.x - (sp.x - viewOffset.x) * ratio;
+            viewOffset.y = sp.y - (sp.y - viewOffset.y) * ratio;
+            viewScale = nextScale;
+            updateZoomLabel();
+        }, { passive: false });
+
+        // ============================================================================
+        // 7. 介面控制與資訊圖卡同步
+        // ============================================================================
+        function switchCabinetTab(tab) {
+            currentTab = tab;
+            const basicBtn = document.getElementById('tab-basic');
+            const extraBtn = document.getElementById('tab-extra');
+            const titleEl = document.getElementById('cabinet-title');
+
+            if (tab === 'basic') {
+                basicBtn.className = 'btn-press px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 text-white shadow';
+                extraBtn.className = 'btn-press px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700';
+                titleEl.textContent = '藥品與器材櫃 (課內實驗)';
+            } else {
+                extraBtn.className = 'btn-press px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow';
+                basicBtn.className = 'btn-press px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700';
+                titleEl.textContent = '藥品與器材櫃 (課外與國高中化學)';
+            }
+
+            if (isCabinetCollapsed) toggleCabinetDrawer();
+            renderCabinetItems();
+            playLabSound('ui');
+        }
+
+        function toggleCabinetDrawer() {
+            isCabinetCollapsed = !isCabinetCollapsed;
+            const content = document.getElementById('cabinet-content');
+            const label = document.getElementById('cabinet-toggle-label');
+            content.classList.toggle('hidden', isCabinetCollapsed);
+            label.textContent = isCabinetCollapsed ? '展開 ▲' : '收合 ▼';
+            playLabSound('ui');
+        }
+
+        function toggleFormulaModal(show) {
+            const modal = document.getElementById('formula-modal');
+            if (typeof show === 'boolean') {
+                modal.classList.toggle('hidden', !show);
+            } else {
+                modal.classList.toggle('hidden');
+            }
+            playLabSound('ui');
+        }
+
+        function toggleInfoPanel() {
+            isInfoCollapsed = !isInfoCollapsed;
+            const body = document.getElementById('info-card-body');
+            const label = document.getElementById('info-toggle-text');
+            body.classList.toggle('hidden', isInfoCollapsed);
+            label.textContent = isInfoCollapsed ? '展開 ▲' : '收合 ▼';
+            playLabSound('ui');
+        }
+
+        function togglePhDisplay() {
+            showPhData = !showPhData;
+            const btn = document.getElementById('toggle-ph-btn');
+            const stateEl = document.getElementById('toggle-ph-state');
+            if (stateEl) stateEl.textContent = showPhData ? '開' : '關';
+            btn.className = showPhData
+                ? 'btn-press w-full px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow flex items-center justify-between'
+                : 'btn-press w-full px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-bold flex items-center justify-between';
+            updateInfoPanel();
+            playLabSound('ui');
+        }
+
+        function toggleEquationDisplay() {
+            showReactionEquations = !showReactionEquations;
+            const btn = document.getElementById('toggle-eq-btn');
+            const stateEl = document.getElementById('toggle-eq-state');
+            if (stateEl) stateEl.textContent = showReactionEquations ? '開' : '關';
+            btn.className = showReactionEquations
+                ? 'btn-press w-full px-3 py-2 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-bold shadow flex items-center justify-between'
+                : 'btn-press w-full px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-bold flex items-center justify-between';
+            if (!showReactionEquations) {
+                document.getElementById('reaction-banner').classList.add('opacity-0');
+            }
+            playLabSound('ui');
+        }
+
+        function toggleCompositionDisplay() {
+            showBeakerComposition = !showBeakerComposition;
+            const btn = document.getElementById('toggle-comp-btn');
+            const stateEl = document.getElementById('toggle-comp-state');
+            if (stateEl) stateEl.textContent = showBeakerComposition ? '開' : '關';
+            btn.className = showBeakerComposition
+                ? 'btn-press w-full px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white font-bold shadow flex items-center justify-between'
+                : 'btn-press w-full px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-bold flex items-center justify-between';
+            playLabSound('ui');
+        }
+
+        function toggleSoundEffects() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('toggle-sound-btn');
+            const stateEl = document.getElementById('toggle-sound-state');
+            if (stateEl) stateEl.textContent = soundEnabled ? '開' : '關';
+            btn.className = soundEnabled
+                ? 'btn-press w-full px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold shadow flex items-center justify-between'
+                : 'btn-press w-full px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-bold flex items-center justify-between';
+            if (soundEnabled) playLabSound('ui');
+        }
+
+        function renderCabinetItems() {
+            const grid = document.getElementById('cabinet-items-grid');
+            grid.innerHTML = '';
+            const items = CABINET_DATA[currentTab] || [];
+
+            // 綁定點擊與長按連續加入事件輔助函式
+            const bindPressAndHold = (btn, item, multiplier) => {
+                let holdDelayTimer = null;
+                let holdRepeatTimer = null;
+                let isHolding = false;
+
+                const clearTimers = () => {
+                    if (holdDelayTimer) {
+                        clearTimeout(holdDelayTimer);
+                        holdDelayTimer = null;
+                    }
+                    if (holdRepeatTimer) {
+                        clearInterval(holdRepeatTimer);
+                        holdRepeatTimer = null;
+                    }
+                };
+
+                btn.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    if (e.button !== 0 && e.pointerType === 'mouse') return;
+                    isHolding = false;
+                    clearTimers();
+                    holdDelayTimer = setTimeout(() => {
+                        isHolding = true;
+                        applyCabinetItem(item, multiplier);
+                        holdRepeatTimer = setInterval(() => {
+                            applyCabinetItem(item, multiplier);
+                        }, 135);
+                    }, 420);
+                });
+
+                btn.addEventListener('pointerup', (e) => {
+                    e.stopPropagation();
+                    const wasHolding = isHolding;
+                    clearTimers();
+                    if (!wasHolding) {
+                        applyCabinetItem(item, multiplier);
+                    }
+                    isHolding = false;
+                });
+
+                btn.addEventListener('pointerleave', () => {
+                    clearTimers();
+                    isHolding = false;
+                });
+
+                btn.addEventListener('pointercancel', () => {
+                    clearTimers();
+                    isHolding = false;
+                });
+            };
+
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'shrink-0 w-36 md:w-auto min-w-0 bg-slate-800/95 border border-slate-700 rounded-xl p-1.5 flex flex-col justify-between gap-1.5 shadow overflow-hidden';
+
+                let iconHtml = '';
+                if (item.kind === 'powder') {
+                    iconHtml = `<span class="block w-4 h-4 rounded-full border border-slate-400 shrink-0" style="background:${item.color}"></span>`;
+                } else if (item.kind === 'indicator') {
+                    iconHtml = `<span class="w-4 h-4 rounded-md flex items-center justify-center text-[10px] font-black text-white shrink-0" style="background:${item.color}">滴</span>`;
+                } else if (item.kind === 'litmus') {
+                    iconHtml = `<span class="block w-4 h-4 rounded-sm border border-white/70 shrink-0" style="background:${item.color}"></span>`;
+                } else if (item.kind === 'leaf') {
+                    iconHtml = `<span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black text-white shrink-0" style="background:${item.color}">葉</span>`;
+                } else {
+                    iconHtml = `<span class="min-w-[1.25rem] h-4 px-1 rounded-md bg-sky-900 border border-sky-400/70 flex items-center justify-center text-[9px] font-black text-sky-200 shrink-0">${item.iconLabel || '液'}</span>`;
+                }
+
+                const mainBtn = document.createElement('button');
+                mainBtn.className = 'btn-press w-full min-w-0 hover:bg-slate-700/90 rounded-lg p-1 text-left flex flex-col gap-0.5';
+                mainBtn.title = `${item.desc}（點擊加入 1 份，長按連續加入）`;
+                bindPressAndHold(mainBtn, item, 1.0);
+                mainBtn.innerHTML = `
+                    <div class="flex items-start gap-1.5 w-full min-w-0">
+                        <div class="mt-0.5 w-4 h-4 shrink-0 flex items-center justify-center">${iconHtml}</div>
+                        <span class="flex-1 min-w-0 font-bold text-xs text-slate-100 leading-snug break-words">${item.name}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400 leading-tight break-words">${item.tag}</div>
+                `;
+
+                const subRow = document.createElement('div');
+                subRow.className = 'grid grid-cols-2 gap-1 pt-1 border-t border-slate-700/70';
+
+                const smallBtn = document.createElement('button');
+                smallBtn.className = 'btn-press py-1 rounded-lg bg-slate-900/90 hover:bg-slate-700 border border-slate-600/70 flex items-center justify-center text-sky-300';
+                smallBtn.title = item.kind === 'litmus' || item.kind === 'leaf' ? '加入 1 份（長按連續加入）' : '加入一小份 0.2 份（長按連續加入）';
+                bindPressAndHold(smallBtn, item, 0.2);
+                smallBtn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400 inline-block"></span>`;
+
+                const largeBtn = document.createElement('button');
+                largeBtn.className = 'btn-press py-1 rounded-lg bg-slate-900/90 hover:bg-slate-700 border border-slate-600/70 flex items-center justify-center text-amber-300';
+                largeBtn.title = '加入十份 10×（長按連續加入）';
+                bindPressAndHold(largeBtn, item, 10.0);
+                largeBtn.innerHTML = `<span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>`;
+
+                subRow.appendChild(smallBtn);
+                subRow.appendChild(largeBtn);
+
+                card.appendChild(mainBtn);
+                card.appendChild(subRow);
+                grid.appendChild(card);
+            });
+        }
+
+        function formatSciNotation(num) {
+            if (num <= 0) return '0.00 M (無水溶液)';
+            const exp = Math.floor(Math.log10(num));
+            const mant = num / Math.pow(10, exp);
+            return `${mant.toFixed(1)}×10^${exp} M`;
+        }
+
+        function updateInfoPanel() {
+            const b = beakers.find(bk => bk.id === selectedBeakerId) || beakers[0];
+            if (!b) return;
+
+            document.getElementById('info-beaker-name').textContent = b.label;
+            const pill = document.getElementById('info-ph-pill');
+            const compEl = document.getElementById('info-composition');
+            const hEl = document.getElementById('info-h-conc');
+            const ohEl = document.getElementById('info-oh-conc');
+            const tempEl = document.getElementById('info-temp-state');
+
+            const parts = [];
+            b.solutes.forEach((val, key) => {
+                if (key.includes('汁') || key.includes('指示劑') || key.includes('葉') || key.includes('皮')) {
+                    parts.push(key);
+                } else if (key.includes('醋') || key.includes('可樂') || key.includes('咖啡') || key.includes('肥皂') || key.includes('氨') || key.includes('酸 (') || key.includes('鈉 (') || key.includes('石灰水')) {
+                    parts.push(`${key}(${Math.round(val)}mL)`);
+                } else {
+                    parts.push(`${key}(${val}g)`);
+                }
+            });
+
+            if (b.volume <= 0.1) {
+                const hasSolid = b.undissolved.length > 0;
+                pill.textContent = hasSolid ? '固體結晶 / 固體粉末' : '空燒杯';
+                pill.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-amber-950 border border-amber-500/70 text-amber-300';
+
+                if (hasSolid) {
+                    const solidStr = b.undissolved.map(u => `${u.name}(${u.grams.toFixed(2)}g)`).join('、');
+                    compEl.textContent = `水量：0 mL · 杯底殘留固體：${solidStr}（加水可重新溶解）`;
+                } else {
+                    compEl.textContent = '水量：0 mL · 無殘留溶質';
+                }
+                hEl.textContent = '0.00 M (無水溶液)';
+                ohEl.textContent = '0.00 M (無水溶液)';
+                tempEl.textContent = `${b.temperature.toFixed(1)}°C · 乾燥`;
+                return;
+            }
+
+            if (!showPhData) {
+                pill.textContent = 'pH 隱藏中';
+                pill.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-slate-800 border border-slate-600 text-slate-300';
+                hEl.textContent = '已隱藏';
+                ohEl.textContent = '已隱藏';
+            } else if (b.ph < 6.6) {
+                pill.textContent = `酸性 pH ${b.ph.toFixed(1)}`;
+                pill.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-rose-950 border border-rose-500/70 text-rose-300';
+                hEl.textContent = formatSciNotation(b.hConc);
+                ohEl.textContent = formatSciNotation(b.ohConc);
+            } else if (b.ph > 7.4) {
+                pill.textContent = `鹼性 pH ${b.ph.toFixed(1)}`;
+                pill.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-cyan-950 border border-cyan-500/70 text-cyan-300';
+                hEl.textContent = formatSciNotation(b.hConc);
+                ohEl.textContent = formatSciNotation(b.ohConc);
+            } else {
+                pill.textContent = `中性 pH ${b.ph.toFixed(1)}`;
+                pill.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-950 border border-emerald-500/70 text-emerald-300';
+                hEl.textContent = formatSciNotation(b.hConc);
+                ohEl.textContent = formatSciNotation(b.ohConc);
+            }
+            const validUndissolved = b.undissolved.filter(u => u.grams > 0.015);
+            const compText = parts.length > 0 ? parts.join('、') : '純水';
+            const undissolvedNote = validUndissolved.length > 0
+                ? ` ｜ 杯底未溶/結晶：${validUndissolved.map(u => `${u.name}(${u.grams.toFixed(1)}g)`).join('、')}`
+                : '';
+            compEl.textContent = `水量：${Math.round(b.volume)} mL · 成分：${compText}${undissolvedNote}`;
+
+            const stateStr = validUndissolved.length > 0
+                ? '已達飽和溶解上限'
+                : (b.turbidity > 0.1 ? '白色混濁沉澱' : (b.temperature >= 99.5 ? '沸騰蒸發中' : (b.isHeating ? '酒精燈加熱中' : '澄清')));
+            tempEl.textContent = `${b.temperature.toFixed(1)}°C · ${stateStr}`;
+        }
+
+        function spawnNewBeaker(initialVol = 200) {
+            const center = screenToWorld({ x: container.clientWidth / 2, y: container.clientHeight / 2 + 30 });
+            const b = new Beaker(center.x + (Math.random() - 0.5) * 90, center.y + (Math.random() - 0.5) * 40, initialVol);
+            beakers.push(b);
+            selectedBeakerId = b.id;
+            updateInfoPanel();
+            playLabSound('pop');
+        }
+
+        function spawnNewStirRod() {
+            const center = screenToWorld({ x: container.clientWidth / 2 - 110, y: container.clientHeight / 2 + 20 });
+            stirRods.push(new StirRod(center.x + (Math.random() - 0.5) * 40, center.y));
+            playLabSound('pop');
+        }
+
+        function resetLaboratory() {
+            beakers = [];
+            stirRods = [];
+            litmusStrips = [];
+            bubbles = [];
+            steamParticles = [];
+            dropParticles = [];
+            faucet.isOpen = false;
+            burner.isLit = false;
+            nextBeakerNum = 1;
+            resetViewport();
+
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            const b1 = new Beaker(w * 0.42, h * 0.56, 200);
+            const b2 = new Beaker(w * 0.64, h * 0.56, 200);
+            beakers.push(b1, b2);
+            selectedBeakerId = b1.id;
+
+            stirRods.push(new StirRod(w * 0.24, h * 0.56));
+            updateInfoPanel();
+            playLabSound('pop');
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            renderCabinetItems();
+            resetLaboratory();
+            renderLoop();
+        };
+    </script>
+</body>
+</html>
